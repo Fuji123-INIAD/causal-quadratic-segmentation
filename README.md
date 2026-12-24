@@ -1,0 +1,41 @@
+# Causal Approximation for Convex Quadratic Interval Losses
+
+**Yuki Fujita** · Independent Researcher · [ORCID 0009-0006-0581-6828](https://orcid.org/0009-0006-0581-6828) · Preprint, December 2026
+
+[Preprint PDF](paper.pdf) · [LaTeX](paper.tex) · [Japanese reading guide](GUIDE-ja.md) · [Prior work](PRIOR.md)
+
+The input arrives one observation at a time. A reported parent and its cost remain fixed even as new observations arrive. Fixed-dimensional nonnegative convex quadratic losses include singular least-squares problems.
+
+**Research status.** AI systems did most of the proof development, testing and writing. Independent human verification is pending. This work has not received human peer review. Priority remains unresolved. [Contributions and review](AI.md)
+
+## Abstract
+
+We consider penalized segmentation when each observation supplies the coefficients of a nonnegative convex quadratic function of a parameter in fixed dimension $d$. The cost of an interval is the minimum of the sum of its losses. For a constant positive segment penalty, we give a deterministic algorithm that returns a feasible parent and cost for every prefix at its arrival. The cost is within a factor $1+\varepsilon$ of optimal. The total time is $O_d(n\min\{n,\varepsilon^{-1/2}\log^2(2+1/\varepsilon)\})$, with linear space on an exact real RAM. The algorithm requires no future observations or advance knowledge of the input length. Its main ingredient is a potential-independent approximation of the matrix of pairwise minimum costs of two cumulative quadratic sequences. A mixed difference estimate gives local additive representations with bounded variation in both indices. A separate compression argument limits the number of candidate starts needed for penalized segmentation. We also give an exact scalar search algorithm and bounds on the size of additive representations. Singular quadratic forms and zero interval costs are allowed throughout.
+
+## Reading the claims
+
+Each reported prefix has an actual parent. A later observation cannot change that parent. The time bound is total over all arrivals in fixed dimension.
+
+check.py uses rational examples for cumulative quadratic costs, including singularities, ties and unequal weights. The counts in result.txt include assertions and diagnostic observations. They do not certify a general runtime bound.
+
+## Reproduction
+
+Use a clean copy. Check the distributed files before rebuilding the PDF. Use Python 3.12 with assertions enabled and its standard library. A command-line replay is provided.
+
+```sh
+python3 -IB -X utf8 verify.py
+pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode paper.tex
+pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode paper.tex
+pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode paper.tex
+```
+
+The tests compare the recorded output with a fresh run, allowing differences in line endings. The PDF was built with pdfTeX and TeX Live 2023. Fonts and timestamps can change PDF hashes. The checksums identify the supplied version.
+
+## Related manuscripts
+
+- *Principal angles of interval designs for predetermined queries and causal segmentation* (Yuki Fujita, 2026). The interval-design paper derives a principal-angle estimate and an online regression algorithm. For scalar responses and two design columns its precision term has three logarithmic factors. Here a mixed-difference argument gives two for general fixed-dimensional nonnegative convex quadratic losses. Its separate scalar-query problem is outside our input model.
+- *Offline Approximation for Penalized Piecewise Regression via Exact Geometric Search* (Yuki Fujita, 2026). The offline transfer method uses access to future data for static searches. Its precision exponents do not give a causal guarantee.
+
+## Citation and reuse
+
+Please use [CITATION.cff](CITATION.cff) or [BibTeX](CITATION.bib). Cite the commit for a specific snapshot. [SHA-256 manifest](SHA256SUMS) · [MIT for code](LICENSE) · [CC BY 4.0 for the manuscript and documentation](LICENSE-docs) · [Scope](LICENSING.md).

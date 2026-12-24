@@ -1,0 +1,3231 @@
+\documentclass[11pt]{article}
+
+
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\allowdisplaybreaks
+\emergencystretch=2em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[lemma]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Id}{\mathsf I}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cD}{\mathcal D}
+\newcommand{\cN}{\mathcal N}
+\newcommand{\cI}{\mathcal I}
+\newcommand{\cJ}{\mathcal J}
+\newcommand{\whM}{\widehat M}
+\newcommand{\whC}{\widehat C}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+
+\title{Causal Approximation for Convex Quadratic Interval Losses}
+\hypersetup{pdfauthor={Yuki Fujita},pdftitle={Causal Approximation for Convex Quadratic Interval Losses},pdfsubject={Research preprint}}
+\author{Yuki Fujita\\[2pt]\small Independent Researcher\\
+\small\href{https://orcid.org/0009-0006-0581-6828}{ORCID 0009-0006-0581-6828}}
+\date{\small Preprint \(\cdot\) December 2026 \(\cdot\) \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We consider penalized segmentation when each observation supplies the
+coefficients of a nonnegative convex quadratic function of a parameter
+in fixed dimension \(d\). The cost of an interval is the minimum of
+the sum of its losses.
+For a constant positive segment penalty, we give a deterministic algorithm
+that returns a feasible parent and cost for every prefix at its arrival.
+The cost is within a factor \(1+\eps\) of optimal. The total time is
+\(O_d(n\min\{n,\eps^{-1/2}\log^2(2+1/\eps)\})\), with linear space on
+an exact real RAM. The algorithm requires no future observations or
+advance knowledge of the input length. Its main ingredient is a
+potential-independent approximation of the matrix of pairwise minimum
+costs of two cumulative quadratic sequences. A mixed difference estimate
+gives local additive representations with bounded variation in both
+indices. A separate compression argument limits the number of candidate
+starts needed for penalized segmentation. We also give an exact scalar
+search algorithm and bounds on the size of additive representations.
+Singular quadratic forms and zero interval costs are allowed throughout.
+\end{abstract}
+
+\section{The two problems and the main results}
+\label{sec:intro}
+
+Suppose that a sequence of observations is to be divided into intervals,
+with one parameter fitted independently on each interval. A penalty for
+each interval controls the cost of introducing a new parameter. When
+observations arrive over time, there are two reasons to retain the
+solution for every prefix. The current prefix may be the last one, and
+its solution may also be used as the initial part of a later solution.
+The latter use calls for a consistent account of the cost of every
+reported parent.
+
+Fix an integer \(d\ge 1\). At time \(t\) we receive a nonnegative convex
+quadratic function \(L_t\) on \(\R^d\). Our convention for a quadratic is
+\[
+ L_t(z)=\frac12 z^\top D_tz+c_t^\top z+a_t,
+ \qquad D_t=D_t^\top\succeq0.
+\]
+We allow functions of degree less than two. For \(0\le i\le j\), put
+\begin{equation}
+ C(i,j]=\min_{z\in\R^d}\sum_{i<t\le j}L_t(z),
+ \qquad C(i,i]=0.
+ \label{eq:interval}
+\end{equation}
+A fixed penalty \(\lambda>0\) is charged for every nonempty segment,
+including the first one. The optimal penalized prefix costs satisfy
+\begin{equation}
+ F_0=0,\qquad
+ F_j=\min_{0\le i<j}\{F_i+\lambda+C(i,j]\}.
+ \label{eq:dp}
+\end{equation}
+Indeed, the last segment of a partition of \((0,j]\) has the form
+\((i,j]\), and its parameter is independent of the preceding parameters.
+
+For a simple example, take \(d=1\), \(L_t(z)=(z-y_t)^2\),
+\((y_1,y_2,y_3)=(0,0,3)\), and \(\lambda=1\). The one-segment fit on
+the full sequence has mean \(1\) and residual cost \(6\). Cutting after
+the second observation gives two zero-residual segments. Thus
+\[
+ (F_0,F_1,F_2,F_3)=(0,1,1,2).
+\]
+The parents \(0,0,2\) for the three nonempty prefixes attain these costs.
+In particular, the parent of prefix \(3\) uses the already computed
+solution of prefix \(2\). The algorithm below maintains this relationship
+even when its search is approximate.
+
+\subsection{Cumulative quadratic search}
+
+The first problem separates the two sides of an interval at a fixed
+index. It also makes sense without a segmentation problem.
+
+Let \(m\ge1\) and \(n\ge0\) be integers. Let \(f_1,\ldots,f_m\) and
+\(h_1,\ldots,h_n\) be nonnegative convex quadratics on \(\R^d\),
+supplied by their coefficients. We call either sequence
+\emph{cumulative} if each of its successive differences is a
+nonnegative convex quadratic.
+Define
+\begin{equation}
+ M_{ij}=\min_{z\in\R^d}\{f_i(z)+h_j(z)\}.
+ \label{eq:matrix}
+\end{equation}
+For the search problem, the left sequence and real potentials
+\(u_1,\ldots,u_m\) are supplied initially. The right functions arrive
+one at a time in their specified order.
+
+We use \(0<\eps<1\) and write \(k=\eps^{-1/2}\). All time bounds count
+construction, updates, and queries. A subscript \(d\) on asymptotic
+notation allows the constant to depend on \(d\).
+
+\begin{theorem}[Cumulative quadratic search]
+\label{thm:matrix}
+For two cumulative sequences as above, there is an implicit matrix
+\(\whM\), determined by the function sequences and \(\eps\) independently
+of the potentials, such that simultaneously for all \(i,j\),
+\begin{equation}
+ M_{ij}\le\whM_{ij}\le(1+\eps)M_{ij}.
+ \label{eq:one-sided}
+\end{equation}
+For any fixed real potentials \(u_1,\ldots,u_m\), a deterministic
+algorithm returns
+\[
+ \min_{1\le i\le m}(u_i+\whM_{ij})
+\]
+and one minimizing index upon receiving \(h_j\). Its total time and
+working space are
+\begin{equation}
+ O_d\bigl((m+n)\min\{m,k\}\log(2+m/k)\bigr)
+ \quad\text{and}\quad O_d(m)\ \text{words}.
+ \label{eq:matrix-time}
+\end{equation}
+The definition of each column uses only the left sequence, \(\eps\),
+and the right sequence up to that column. If both sequences are retained,
+an implicit representation of the entire matrix takes \(O_d(m+n)\)
+words including the input. When \(n=0\), initialization takes
+\(O_d(m)\) time and words.
+\end{theorem}
+
+The approximation in this theorem concerns the entries before adding
+potentials. More precisely, let \(G_j=\min_i(u_i+M_{ij})\), let \(i^*\)
+attain this minimum, and let \(\widehat i\) be the index returned by
+the algorithm. Then
+\begin{equation}
+ G_j\le u_{\widehat i}+M_{\widehat i,j}
+ \le \min_i(u_i+\whM_{ij})
+ \le G_j+\eps M_{i^*,j}.
+ \label{eq:potential}
+\end{equation}
+This follows directly from \eqref{eq:one-sided}. With nonnegative
+potentials it implies a relative guarantee for the minimum sum.
+With real potentials of either sign, cancellation can make \(G_j\)
+arbitrarily small compared with \(M_{i^*,j}\). For instance, when
+\(u=-1\) and \(M=1\), the true sum is zero and the entrywise bounds
+permit the approximate sum to be positive.
+
+\subsection{Penalized segmentation of every prefix}
+
+We use \emph{causal} to mean that the output for prefix \(j\) is fixed
+before observation \(j+1\) is received. The outputs consist of a parent
+index and the true cost of the path obtained by following previously
+reported parents.
+
+\begin{theorem}[Causal penalized segmentation]
+\label{thm:dp}
+Suppose that every \(L_t\) is supplied by its quadratic coefficients
+in fixed dimension \(d\). For any penalty \(\lambda>0\) common to
+all segments and any \(0<\eps<1\), a deterministic algorithm returns,
+at each arrival \(j\),
+an index \(0\le\pi_j<j\) and a value \(R_j\) satisfying
+\begin{align}
+ R_0&=0,\qquad
+ R_j=R_{\pi_j}+\lambda+C(\pi_j,j],
+ \label{eq:real-parent}\\
+ F_j&\le R_j\le(1+\eps)F_j.
+ \label{eq:dp-guarantee}
+\end{align}
+No reported parent or cost is revised. For every input length \(n\ge1\),
+the total time is
+\begin{equation}
+ O_d\left(
+ n\min\{n,\eps^{-1/2}\log^2(2+1/\eps)\}
+ \right),
+ \label{eq:dp-time}
+\end{equation}
+and the working space, including the parent and cost records, is
+\(O_d(n)\) words. The constants in both bounds are independent of
+\(\lambda\). The algorithm need not know \(n\) in advance.
+\end{theorem}
+
+In particular, for a fixed nonnegative integer \(g\), take \(d=g+1\)
+and
+\begin{equation}
+ \phi_t=(1,x_t,\ldots,x_t^g)^\top,\qquad
+ L_t(z)=w_t(y_t-\phi_t^\top z)^2,\qquad w_t>0.
+ \label{eq:polynomial}
+\end{equation}
+Theorem~\ref{thm:dp} applies to weighted piecewise polynomial regression
+of degree at most \(g\). The intervals follow the input order. For
+regression on a sorted real axis this is the order of the abscissae.
+The theorem itself needs no spacing condition or distinctness of the
+abscissae. It allows arbitrary real responses and arbitrarily large
+or small positive weights.
+
+The time guarantees are amortized over the arrivals. Some arrivals
+can require reconstruction of a substantial part of a search structure.
+The linear space bound permits retention of the prefix coefficient
+sums. A segmentation of an earlier prefix need not be an initial part
+of the segmentation chosen for a later prefix. Coherence means exactly
+the parent identity \eqref{eq:real-parent}.
+
+\subsection{Computational model and proof map}
+
+We use an exact real RAM with addition, subtraction, multiplication,
+division by a nonzero quantity, and comparisons, each at unit cost.
+Indices, pointers, and counters for the structures occupy words.
+Logarithms in time estimates can be taken to base two. None of
+Theorems~\ref{thm:matrix}--\ref{thm:scalar} requires a real floor
+or square root instruction. Section~\ref{sec:implementation} explains
+how to implement the precision grid and normalized coordinates.
+Section~\ref{sec:scalar} gives symbolic comparisons for the roots
+used in the exact search.
+No bound on bit complexity or floating point error is implicit in the
+model.
+
+The proofs have the following organization.
+
+\begin{center}
+\begin{tabular}{@{}p{0.22\linewidth}p{0.69\linewidth}@{}}
+\toprule
+Sections & Result and role \\
+\midrule
+\ref{sec:trace}--\ref{sec:mixed} &
+A common kernel, a bound on inverse matrices, and two bounded
+variation coordinates for a local additive approximation. \\[2pt]
+\ref{sec:implementation} &
+Construction and maintenance of the search structures in
+Theorem~\ref{thm:matrix}. \\[2pt]
+\ref{sec:cross}--\ref{sec:compression} &
+The reduction to interval losses, the cost of ordinary divide and
+conquer, and the compression argument proving Theorem~\ref{thm:dp}. \\[2pt]
+\ref{sec:examples} &
+Worked examples and the cost of aggregating raw observations. \\[2pt]
+\ref{sec:scalar} &
+An independent exact algorithm for the scalar case. \\[2pt]
+\ref{sec:bounds} &
+Upper and lower bounds for the additive representations used in
+the search construction. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The distinction between the two main theorems is important. The first
+approximates every pair of functions in a search instance, for use with
+arbitrary potentials. The second can discard many potential starts
+because a positive segment penalty and the recurrence
+\eqref{eq:dp} restrict the relevant path costs. This additional argument
+removes the dependence on the input length from the logarithmic factors
+in \eqref{eq:dp-time}.
+
+\subsection{Related work and scope}
+
+Lokshtanov, Suri, and Xue~\cite{LSX} study least squares piecewise
+polynomial regression. The unweighted case of
+\eqref{eq:polynomial} with sorted abscissae gives a univariate
+regression model, including piecewise constant fitting at degree
+zero. In comparing algorithms for these models, the segment constraint
+and the required output both matter. Section~\ref{sec:examples}
+gives an example where varying a segment penalty fails to recover
+the optimum for a prescribed number of segments. Even a collection
+of approximate solutions for all prefixes requires a further argument
+to establish causal construction with the parent identity
+\eqref{eq:real-parent}. Theorem~\ref{thm:dp} establishes these
+properties with linear storage and precision dependence
+\(\eps^{-1/2}\log^2(2+1/\eps)\) for fixed-dimensional quadratic
+losses.
+
+For piecewise constant squared-error fitting with unit weights and
+a fixed penalty, Miller, Peng, Schwartz, and Tsourakakis~\cite{MPST}
+use a fractional transition. In our notation, put
+\(Y_i=\sum_{t=1}^i y_t\) and \(Q_i=\sum_{t=1}^i y_t^2\). Then
+\[
+ C(i,j]=Q_j-Q_i-\frac{(Y_j-Y_i)^2}{j-i}.
+\]
+Multiplying this cost by \(j-i\) gives the sum of
+\((y_r-y_t)^2\) over \(i<r<t\le j\). Their multiscale Monge
+decomposition groups interval lengths to approximate the denominator,
+with a reported relative approximation time of
+\(O(n\log^2 n/\eps)\). Their halfspace method treats additive error
+\cite[Sections~3.1 and~3.2]{MPST}. The decomposition in
+Theorem~\ref{thm:matrix} uses the quadratic coefficients and
+minimum costs to choose rectangles, with an entrywise guarantee
+before row potentials are added.
+
+For exact penalized changepoint detection, the PELT rule of
+Killick, Fearnhead, and Eckley~\cite{PELT} uses an inequality on
+adjacent interval costs to exclude starts. Their expected linear
+time estimate has stochastic hypotheses. In the pointwise
+decomposable setting of Maidstone, Hocking, Rigaill, and
+Fearnhead~\cite{MHRF}, starts excluded by inequality pruning can
+also be excluded by functional pruning. For univariate Gaussian
+losses of fixed variance, Runge, Truong, and Quern\'e~\cite{DUST}
+give examples in which all starts survive the pruning rule they
+analyze. The number of surviving starts alone gives no lower bound
+on the time to find their minimum. The compression in
+Section~\ref{sec:compression} uses an approximation allowance to
+discard starts and has a time bound for every input sequence.
+
+For a scalar constant fit, \eqref{eq:dp} is the penalized
+least squares segmentation problem, also called the \(L_2\)-Potts
+problem up to the penalty convention. Theorem~\ref{thm:scalar}
+uses the crossing subproblems of Section~\ref{sec:cross} and the
+lower envelope of the functions \(G_i(s,b)\) in \eqref{eq:G}.
+There is a geometric connection to furthest-site diagrams of
+discs studied by Rappaport~\cite{Rappaport89,Rappaport92}.
+Rappaport describes an \(O(m\log m)\) construction for \(m\)
+discs using the intersection of circular cones with parallel axes
+\cite[pp.~171--173]{Rappaport92}. Setter and Halperin~\cite{SH}
+discuss the distance from a query point to a disc center plus its
+radius and describe an expected \(O(m\log^2 m)\) envelope
+construction for the corresponding diagram.
+Section~\ref{sec:scalar} explains the projection relating the cone
+envelope to the scalar query coordinates. It proves the event,
+arithmetic, and space bounds for the scalar sweep directly.
+
+A minimum and a witness over two disjoint sets can be obtained
+by comparing their separate answers. The binary grouping used in
+Section~\ref{sec:compression} exploits this decomposability as in
+the logarithmic method of Bentley and Saxe~\cite{BS}.
+
+Penalty conventions deserve care in comparisons. Charging per change
+instead of per segment subtracts \(\lambda\) from every nonempty
+partition cost. Such a subtraction preserves the optimal partitions
+but need not preserve a multiplicative error bound. All relative
+guarantees here for penalized segmentation use \eqref{eq:dp}.
+
+In an offline problem the full sequence can be inspected before
+the choice of search instances and their evaluation. Here even the
+choice of the
+local approximation must be possible when its first right function
+arrives. The prefix algorithm also chooses its future search instances
+from values computed on the observed prefix. We give all the static
+ingredients needed for these requirements. No offline approximation
+theorem or additional exact search bound is assumed.
+
+\section{Controlling curvature and minimum costs}
+\label{sec:trace}
+
+We begin the proof of Theorem~\ref{thm:matrix}. For a nonnegative
+quadratic \(f(z)=z^\top Dz/2+c^\top z+a\), its restriction to a line
+in a direction \(v\in\ker D\) is affine. Nonnegativity on the whole
+line forces \(c^\top v=0\). Hence \(c\in\im D\), the normal equations
+\(Dz=-c\) are consistent, and every solution attains the minimum.
+The function is constant in the kernel directions. These observations
+apply also to sums and to the assumed nonnegative differences.
+
+We write \(D_i,E_j\) for the Hessians of \(f_i,h_j\), respectively.
+Both sequences are nondecreasing in the positive semidefinite order.
+For a symmetric positive semidefinite matrix \(S\), let \(S^+\) act
+as the inverse on \(\im S\) and as zero on \(\ker S\).
+
+\subsection{A monotone signed trace}
+
+For positive semidefinite matrices of equal size define
+\begin{equation}
+ \Psi(D,E)=\tr\bigl((D-E)(D+E)^+\bigr).
+ \label{eq:psi}
+\end{equation}
+Writing \(S=D+E\) gives
+\begin{equation}
+ \Psi(D,E)=\rank S-2\tr(ES^+).
+ \label{eq:psi-rank}
+\end{equation}
+In dimension \(p\), the value belongs to \([-p,p]\), since the
+two nonnegative trace contributions from \(D\) and \(E\) add up to
+\(\rank S\).
+
+\begin{lemma}[Detection of rank increases]
+\label{lem:rank}
+If \(D'\succeq D\), then
+\[
+ \Psi(D',E)-\Psi(D,E)
+ \ge \rank(D'+E)-\rank(D+E).
+\]
+In particular, \(\Psi\) is nondecreasing in its first argument and
+nonincreasing in its second argument.
+\end{lemma}
+
+\begin{proof}
+Put \(S'=D'+E\). For \(y\in\im S\), completing the square on the
+orthogonal complement of the kernel gives
+\[
+ y^\top S^+y=\sup_x\{2y^\top x-x^\top Sx\}.
+\]
+The inclusion \(\ker S'\subseteq\ker S\) gives
+\(\im S\subseteq\im S'\). The same variational formula for \(S'\)
+therefore implies
+\(y^\top(S')^+y\le y^\top S^+y\) on \(\im S\).
+We have \(\im E\subseteq\im S\). Decompose \(E\) as a sum
+\(\sum_\nu y_\nu y_\nu^\top\) with \(y_\nu\in\im E\) and sum the
+inequalities. This gives
+\[
+ \tr(E(S')^+)\le\tr(ES^+).
+\]
+Equation~\eqref{eq:psi-rank} proves the rank bound. Interchanging
+the arguments negates \(\Psi\), which proves the other monotonicity.
+\end{proof}
+
+For an index rectangle \(I\times J\), write \(i_c=\min I\),
+\(j_c=\min J\), and use the endpoint notation
+\[
+ a=D_{i_c},\quad A=D_{\max I},\qquad
+ b=E_{j_c},\quad B=E_{\max J}.
+\]
+We first impose the condition
+\begin{equation}
+ \Psi(A,b)-\Psi(a,B)\le\frac12.
+ \label{eq:ordinary}
+\end{equation}
+
+\begin{lemma}[Common kernel and inverse bound]
+\label{lem:inverse}
+Under \eqref{eq:ordinary}, every \(D_i+E_j\) on the rectangle has
+kernel \(\cN=\ker(a+b)\), and \(\cN\) is contained in the kernels
+of all the \(D_i,E_j\). On a common complement of \(\cN\), with all
+matrices restricted as quadratic forms to this complement,
+\begin{equation}
+ (A+b)^{-1}+(a+B)^{-1}
+ \succeq \frac14(a+b)^{-1}.
+ \label{eq:inverse}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Split the difference in \eqref{eq:ordinary} at \(\Psi(a,b)\).
+Each part is nonnegative and bounds an integer rank increase by
+Lemma~\ref{lem:rank}. Both increases must be zero. Inclusion of kernels
+and equality of ranks now give
+\[
+ \ker(a+b)=\ker(A+b)=\ker(a+B).
+\]
+The kernel of a sum of positive semidefinite matrices is the intersection
+of their kernels. Thus \(\cN\subseteq\ker A\cap\ker B\), which proves
+the kernel statements for the entire rectangle.
+
+To prove the inverse bound, restrict to a complement. The trace
+\(\Psi\) can be computed there with an ordinary inverse. Indeed, the
+matrices vanish on the common kernel, so their restrictions to any two
+complements are related by a common invertible congruence. The product
+of the difference with the inverse sum changes by similarity. In
+particular, we may first restrict to the orthogonal complement and
+then normalize \(a+b=\Id\) by a further congruence.
+
+In these coordinates put
+\[
+ X=(A+b)^{-1},\qquad Y=(a+B)^{-1}.
+\]
+We have \(0\prec X,Y\preceq\Id\). Using the constant rank in
+\eqref{eq:psi-rank} and its version with the arguments exchanged,
+condition \eqref{eq:ordinary} becomes
+\begin{equation}
+ \Delta=\tr(b(\Id-X))+\tr(a(\Id-Y))\le\frac14.
+ \label{eq:trace-deficit}
+\end{equation}
+For any vector \(v\), splitting \(v=Xv+(\Id-X)v\) yields
+\begin{align*}
+ v^\top bv
+ &\le 2v^\top XbXv+2v^\top(\Id-X)b(\Id-X)v\\
+ &\le 2v^\top Xv+2\tr(b(\Id-X))\norm{v}^2.
+\end{align*}
+For the second inequality, \(XbX\preceq X^2\preceq X\), while the
+positive semidefinite matrix \((\Id-X)b(\Id-X)\) has operator norm at
+most its trace, and
+\[
+ \tr(b(\Id-X)^2)\le\tr(b(\Id-X)).
+\]
+The corresponding estimate for \(a,Y\) gives, after addition,
+\[
+ \Id\preceq2(X+Y)+2\Delta\Id.
+\]
+Consequently \(X+Y\succeq\Id/4\). Undoing the normalization proves
+\eqref{eq:inverse}. The order of the matrix products in this argument
+allows noncommuting Hessians.
+\end{proof}
+
+A change of rank can occur under an arbitrarily small change in a
+coefficient. For instance, take
+\[
+ a=b=\begin{pmatrix}1&0\\0&0\end{pmatrix},
+ \qquad A=a+\begin{pmatrix}1\\t\end{pmatrix}
+                 \begin{pmatrix}1&t\end{pmatrix}.
+\]
+Here \(\Psi(a,b)=0\). For \(t\ne0\), the upper left entry of
+\((A+b)^{-1}\) is \(1/2\), so \(\Psi(A,b)=1\). For \(t=0\) the
+value is \(1/3\). The test in Lemma~\ref{lem:rank} distinguishes these
+cases without a numerical rank threshold.
+
+\subsection{Splitting the reference curvature}
+
+Let \(r=d-\dim\cN\). If \(r=0\), the functions on the rectangle are
+constant in \(z\), and \(M\) is exactly a row term plus a column term.
+Suppose \(r>0\). Use the normalized coordinates of
+Lemma~\ref{lem:inverse} and translate the minimizer of
+\(f_{i_c}+h_{j_c}\) to the origin. With \(M_c=M_{i_cj_c}\), we have
+\[
+ f_{i_c}(x)+h_{j_c}(x)=M_c+\frac12\norm{x}^2.
+\]
+Define
+\begin{align}
+ \cF_i(x)&=f_i(x)-f_{i_c}(x)+\frac14\norm{x}^2,\nonumber\\
+ \cH_j(x)&=h_j(x)-h_{j_c}(x)+\frac14\norm{x}^2.
+ \label{eq:split}
+\end{align}
+Both are nonnegative and have positive definite Hessians. Their
+successive differences agree with the original differences. Crucially,
+\[
+ f_i(x)+h_j(x)=M_c+\cF_i(x)+\cH_j(x).
+\]
+We retain \(M_c\) in all minimum costs.
+
+Completing the squares gives
+\begin{align}
+ \cF_i(x)&=\alpha_i+
+ \frac12(x-r_i)^\top P_i^{-1}(x-r_i),\nonumber\\
+ \cH_j(x)&=\beta_j+
+ \frac12(x-s_j)^\top Q_j^{-1}(x-s_j),
+ \label{eq:centers}
+\end{align}
+where
+\[
+ P_i=(D_i-a+\Id/2)^{-1},\qquad
+ Q_j=(E_j-b+\Id/2)^{-1}.
+\]
+The minimum values \(\alpha_i,\beta_j\) are nonnegative and
+nondecreasing in their respective indices. At the reference indices
+they vanish, the centers are zero, and \(P_{i_c}=Q_{j_c}=2\Id\).
+The inverse Hessians \(P_i,Q_j\) are nonincreasing in semidefinite
+order. Moreover,
+\begin{equation}
+ 0\prec P_i,Q_j\preceq2\Id,\qquad
+ P_i+Q_j\succeq\Id/4.
+ \label{eq:condition}
+\end{equation}
+For the lower bound, \(D_i-a+\Id/2\preceq A+b\), and the analogous
+inequality holds on the right. Inversion on the positive definite cone
+reverses order, as follows from the variational formula in
+Lemma~\ref{lem:rank}. Hence \(P_i+Q_j\succeq X+Y\).
+
+Set
+\[
+ N_{ij}=(P_i+Q_j)^{-1},\qquad
+ K_{ij}=\frac12(r_i-s_j)^\top N_{ij}(r_i-s_j).
+\]
+It follows that
+\begin{equation}
+ \norm{N_{ij}}_{\op}\le4,\qquad
+ M_{ij}=M_c+\alpha_i+\beta_j+K_{ij}.
+ \label{eq:decomposition}
+\end{equation}
+To check the equality, put \(v=N_{ij}(r_i-s_j)\).
+The minimizer of the sum in \eqref{eq:centers} is
+\(r_i-P_iv=s_j+Q_jv\). Substitution gives the stated value. In
+particular,
+\begin{equation}
+ M_{ij}\ge M_c+\alpha_i+\beta_j.
+ \label{eq:cost-lower}
+\end{equation}
+
+\begin{lemma}[Movement of the centers]
+\label{lem:movement}
+For any \(u<v\) on the left axis,
+\begin{equation}
+ (r_v-r_u)(r_v-r_u)^\top
+ \preceq 2(\alpha_v-\alpha_u)(P_u-P_v).
+ \label{eq:movement}
+\end{equation}
+The same assertion holds on the right with \(s,\beta,Q\).
+In particular, writing
+\[
+ p(u,v)=\tr(P_u-P_v),\qquad
+ q(u,v)=\tr(Q_u-Q_v)
+\]
+on the respective axes, we have
+\begin{align}
+ \norm{r_v-r_u}^2&\le2p(u,v)(\alpha_v-\alpha_u),\nonumber\\
+ \norm{s_v-s_u}^2&\le2q(u,v)(\beta_v-\beta_u),
+ \label{eq:move-trace}\\
+ \norm{r_i}^2&\le4\alpha_i,\qquad
+ \norm{s_j}^2\le4\beta_j.
+ \label{eq:center-bound}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+For a function \(G\), define
+\(G^*(y)=\sup_x(y^\top x-G(x))\). Pointwise order reverses under
+this operation. From \(\cF_u\le\cF_v\) and
+\[
+ \cF_i^*(y)=r_i^\top y+\frac12 y^\top P_iy-\alpha_i
+\]
+we obtain, for every \(y\),
+\[
+ (r_v-r_u)^\top y
+ \le\alpha_v-\alpha_u+\frac12y^\top(P_u-P_v)y.
+\]
+Substitute \(y=tw\) and use nonnegativity of the resulting quadratic
+in \(t\) for all real \(t\). The result is
+\[
+ ((r_v-r_u)^\top w)^2
+ \le2(\alpha_v-\alpha_u)w^\top(P_u-P_v)w.
+\]
+If the quadratic coefficient vanishes, the linear coefficient must
+vanish as well. This proves \eqref{eq:movement} in every direction.
+Taking traces gives the first part of \eqref{eq:move-trace}.
+For the reference index, the matrix inequality itself gives
+\[
+ r_ir_i^\top\preceq2\alpha_i(2\Id-P_i)\preceq4\alpha_i\Id,
+\]
+which proves the left bound in \eqref{eq:center-bound}. The same
+proof applies to the right sequence.
+\end{proof}
+
+\subsection{Including the scale of the cost}
+
+The ordinary Hessians contain no information about the constant
+terms of the functions. We incorporate those terms by representing
+\[
+ f_i(z)=\frac12 z^\top D_i z+c_i^\top z+a_i
+ \quad\text{by}\quad
+ \widetilde D_i=
+ \begin{pmatrix}
+  D_i&c_i\\
+  c_i^\top&2a_i
+ \end{pmatrix}.
+\]
+Use \(\widetilde E_j\) for the corresponding matrix of \(h_j\).
+For \(t\ne0\) the quadratic form of \(\widetilde D_i\) on \((z,t)\)
+is \(2t^2 f_i(z/t)\). Nonnegativity and continuity at \(t=0\)
+give \(\widetilde D_i\succeq0\). Applying the same argument to
+differences gives monotonicity of both sequences of enlarged matrices.
+
+Define the scalar
+\begin{equation}
+ \Xi(i,j)=\Psi(D_i,E_j)+
+           \Psi(\widetilde D_i,\widetilde E_j).
+ \label{eq:xi}
+\end{equation}
+It is nondecreasing in \(i\), nonincreasing in \(j\), and takes values
+in \([-(2d+1),2d+1]\). The rectangles used for the search satisfy
+\begin{equation}
+ \Xi(\max I,\min J)-\Xi(\min I,\max J)\le\frac12.
+ \label{eq:enlarged}
+\end{equation}
+Each of the two trace differences contributing to the left side is
+nonnegative. Thus Lemma~\ref{lem:inverse} applies separately to the
+ordinary and enlarged matrices.
+
+\begin{lemma}[Control of an endpoint cost]
+\label{lem:scale}
+Suppose \eqref{eq:enlarged} holds. If \(M_c=0\), the whole rectangle
+has zero cost. If \(M_c>0\), put
+\[
+ M_L=M_{\max I,j_c},\qquad M_R=M_{i_c,\max J}.
+\]
+Then
+\begin{equation}
+ \frac1{M_L}+\frac1{M_R}\ge\frac1{4M_c},
+ \qquad
+ \min(M_L,M_R)\le8M_c.
+ \label{eq:endpoint}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For a minimizing point \(z_c\) of the reference pair of cost zero,
+\((z_c,1)\) belongs to the kernel of
+\(\widetilde D_{i_c}+\widetilde E_{j_c}\). The enlarged matrices
+have a common sum kernel by Lemma~\ref{lem:inverse}. The same vector
+therefore realizes zero cost for every pair in the rectangle.
+
+Suppose \(M_c>0\). All costs on the rectangle are positive by
+monotonicity of the functions. Let \(\widetilde S\) denote any enlarged
+sum and let \(e\) be the last coordinate functional. Its cost is
+\[
+ M=\frac12\min_{e^\top y=1}y^\top\widetilde S y.
+\]
+The kernel of \(\widetilde S\) lies in \(e^\perp\), since otherwise a
+rescaled kernel vector would give cost zero. We may therefore pass to a
+common complement of the kernel, restricting the functional as well.
+On the complement the minimizing vector is
+\[
+ \frac{\widetilde S^{-1}e}{e^\top\widetilde S^{-1}e}.
+\]
+Consequently \(e^\top\widetilde S^{-1}e=1/(2M)\). Evaluate
+\eqref{eq:inverse} for the enlarged matrices on this functional.
+It gives the first inequality of \eqref{eq:endpoint}. If both costs
+exceeded \(8M_c\), their reciprocal sum would be less than \(1/(4M_c)\).
+\end{proof}
+
+For \(r>0\) there is a causal choice of which axis to bound.
+When the first column of a rectangle arrives, its left endpoints
+are already known, so
+\(M_c,M_L\) are available. If \(M_L\le8M_c\), then throughout the
+rectangle
+\begin{equation}
+ \alpha_i\le7M_c,\qquad
+ \gamma_j=\beta_j+7M_c\le7M_{ij}.
+ \label{eq:orientation-left}
+\end{equation}
+These inequalities follow from \eqref{eq:cost-lower}. If
+\(M_L>8M_c\), apply Lemma~\ref{lem:scale} to the rectangle ending at
+each current column \(j\). This gives \(M_{i_c,j}\le8M_c\), and hence
+\begin{equation}
+ \beta_j\le7M_c,\qquad
+ \gamma_i=\alpha_i+7M_c\le7M_{ij}.
+ \label{eq:orientation-right}
+\end{equation}
+The latter case reverses the roles of the axes in the estimates below.
+The choice itself requires no information about the future endpoint of
+the rectangle.
+
+\section{Bounded variation and additive approximation}
+\label{sec:mixed}
+
+An additive matrix on a rectangle has the form \(a_i+b_j\). Its mixed
+difference on any four corners is zero. Conversely, if the mixed
+differences are sufficiently small, the first row and first column of
+a rectangle give a useful additive approximation. Our purpose is to
+bound the mixed difference by a product of two small quantities, one
+from each axis.
+
+On a rectangle satisfying \eqref{eq:ordinary} with \(r>0\), we
+work with \eqref{eq:decomposition}, keeping its reference pair
+fixed. On a subrectangle \(I'\times J'\), suppose
+there are fixed \(T,\tau\ge0\) such that
+\begin{equation}
+ \alpha_i\le T\le\gamma_j,\qquad
+ \gamma_j=\beta_j+\tau.
+ \label{eq:separation}
+\end{equation}
+This form includes \eqref{eq:orientation-left} with \(T=\tau=7M_c\).
+It also permits a zero reference scale. The transposed estimates will
+be used for \eqref{eq:orientation-right}.
+
+\subsection{Two variation coordinates}
+
+For \(u\le v\) on their respective axes, define
+\begin{align}
+ \ell(u,v)&=p(u,v)+\frac{\alpha_v-\alpha_u}{T},
+ \label{eq:ell}\\
+ H(u,v)&=q(u,v)+
+ \frac{(T+\norm{s_v}^2)(\gamma_v-\gamma_u)}{\gamma_v^2}.
+ \label{eq:H}
+\end{align}
+A term with zero denominator is set to zero. In \eqref{eq:ell},
+\(T=0\) forces all the left minimum values in the subrectangle to
+vanish. The function \(\ell\) is nonnegative and additive on successive
+index intervals. Its total variation satisfies
+\begin{equation}
+ \ell(\min I',\max I')\le2r+1,
+ \label{eq:ell-total}
+\end{equation}
+by the trace bound in \eqref{eq:condition} and the range of \(\alpha\).
+
+The right expression \(H\) admits an additive majorant. Define
+\[
+ g_j=
+ \begin{cases}
+ (T+\norm{s_j}^2)/\gamma_j,&\gamma_j>0,\\
+ 0,&\gamma_j=0.
+ \end{cases}
+\]
+Equations~\eqref{eq:center-bound} and \eqref{eq:separation} imply
+\(0\le g_j\le5\).
+
+\begin{lemma}[Right variation]
+\label{lem:variation}
+For all \(u\le v\) on the right axis,
+\begin{equation}
+ 0\le H(u,v)\le
+ \omega(u,v):=9q(u,v)+2(g_u-g_v).
+ \label{eq:omega}
+\end{equation}
+The function \(\omega\) is nonnegative and additive, with
+\begin{equation}
+ \omega(\min J',\max J')\le18r+10.
+ \label{eq:omega-total}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write \(B_0=\gamma_u\), \(B_1=\gamma_v\), and \(q=q(u,v)\).
+If \(B_1=0\), both \(g\)'s are zero and the assertion follows from
+\(H=q\). Otherwise set \(x=(B_1-B_0)/B_1\in[0,1]\).
+By \eqref{eq:move-trace},
+\[
+ \frac{\norm{s_v-s_u}^2}{B_1}\le2qx.
+\]
+Apply the triangle inequality to
+\((\sqrt T,s_v)=(\sqrt T,s_u)+(0,s_v-s_u)\), dividing by
+\(\sqrt{B_1}\). This gives
+\[
+ \sqrt{g_v}\le\sqrt{(1-x)g_u}+\sqrt{2qx}.
+\]
+It remains valid when \(B_0=0\), since then \(T=0\) and \(s_u=0\).
+The Cauchy--Schwarz inequality for the two vectors
+\((\sqrt{1-x},\sqrt{x/2})\) and \((\sqrt{g_u},2\sqrt q)\) yields
+\[
+ g_v\le(1-x/2)(g_u+4q).
+\]
+Since \(1/(1-x/2)\ge1+x/2\), we get
+\[
+ xg_v\le8q+2(g_u-g_v).
+\]
+Now \(H=q+xg_v\), which proves \eqref{eq:omega}. Additivity follows
+by telescoping both terms of \(\omega\). Its total is at most
+\(9\cdot2r+2\cdot5\).
+\end{proof}
+
+In particular, the right coordinate obtained by summing \(\omega\)
+can be calculated from its endpoints. The bound
+\eqref{eq:omega-total} does not involve the ratio of the largest
+minimum cost to the smallest positive one. A summation of relative
+increments of \(\gamma_j\) alone would not have this property.
+
+\subsection{A four-corner identity}
+
+Choose any two ordered rows and columns, abbreviating their indices on
+each axis by \(0,1\). For a matrix \(U\) on the four corners put
+\[
+ \cD U=U_{11}-U_{10}-U_{01}+U_{00}.
+\]
+For the moment write
+\[
+ \begin{gathered}
+ d_r=r_1-r_0,\qquad d_s=s_1-s_0,\qquad
+ U=P_1-P_0,\qquad V=Q_1-Q_0,\\
+ v_{ab}=N_{ab}(r_a-s_b),\qquad
+ Z=\max_{a,b\in\{0,1\}}\norm{v_{ab}},\\
+ p=\tr(-U),\qquad q=\tr(-V).
+ \end{gathered}
+\]
+Here \(U,V\preceq0\), so their operator norms are at most \(p,q\).
+By \eqref{eq:decomposition} we have \(\cD M=\cD K\).
+
+\begin{lemma}[Product estimate before scale separation]
+\label{lem:four}
+Under the ordinary condition \eqref{eq:ordinary},
+\begin{equation}
+ |\cD M|\le
+ 4(\norm{d_r}+pZ)(\norm{d_s}+qZ).
+ \label{eq:basic-product}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For fixed \(b\), use
+\[
+ d_r=(P_1+Q_b)v_{1b}-(P_0+Q_b)v_{0b}
+\]
+and expand the scalar product with \(v_{1b}+v_{0b}\). The result is
+\[
+ 2(K_{1b}-K_{0b})
+ =d_r^\top(v_{1b}+v_{0b})-v_{1b}^\top Uv_{0b}.
+\]
+Subtract the identity at \(b=0\) from the one at \(b=1\). Symmetry
+of \(U\) gives
+\begin{align}
+ 2\cD K
+ ={}&(v_{11}-v_{10})^\top(d_r-Uv_{01})\nonumber\\
+    &+(v_{01}-v_{00})^\top(d_r-Uv_{10}).
+ \label{eq:four-identity}
+\end{align}
+On the other hand, subtracting the two equations defining \(v_{a1}\)
+and \(v_{a0}\) gives
+\begin{equation}
+ v_{a1}-v_{a0}=-N_{a1}(d_s+Vv_{a0}).
+ \label{eq:v-difference}
+\end{equation}
+Use \(\norm{N_{a1}}_{\op}\le4\) in \eqref{eq:v-difference} and then
+bound the two products in \eqref{eq:four-identity}.
+\end{proof}
+
+\subsection{The mixed difference bound}
+
+\begin{lemma}[Mixed difference]
+\label{lem:mixed}
+If \eqref{eq:separation} holds, then the mixed difference for any
+ordered rows \(i_0\le i_1\) and columns \(j_0\le j_1\) in the
+subrectangle satisfies
+\begin{align}
+ |\cD M|
+ &\le1156\,\gamma_{j_1}\ell(i_0,i_1)H(j_0,j_1)\nonumber\\
+ &\le1156\,\gamma_{j_1}\ell(i_0,i_1)\omega(j_0,j_1).
+ \label{eq:mixed}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Use the preceding four-corner notation and abbreviate the two variation
+quantities by \(\ell,H\). Put
+\[
+ B_1=\gamma_1,\qquad b'=\gamma_1-\gamma_0,\qquad
+ \xi=\norm{d_s},\qquad D_*=\sqrt T+\norm{s_1}.
+\]
+If \(B_1=0\), all four centers are zero by
+\eqref{eq:separation} and \eqref{eq:center-bound}. The mixed difference
+vanishes. Suppose henceforth that \(B_1>0\).
+
+The movement bound gives
+\begin{equation}
+ \norm{d_r}\le\ell\sqrt T.
+ \label{eq:dr}
+\end{equation}
+Indeed, for \(T>0\) we can bound
+\(\sqrt{2p(\alpha_1-\alpha_0)}\) by
+\(\sqrt T(p+(\alpha_1-\alpha_0)/T)\). When \(T=0\) both left centers
+are zero.
+
+Each left center has norm at most \(2\sqrt T\), and each right center
+has norm at most \(2\sqrt{B_1}\). Using the inverse bound in
+\eqref{eq:decomposition}, we obtain
+\begin{equation}
+ Z\le16\sqrt{B_1},\qquad Z\le8D_*+4\xi.
+ \label{eq:Z-bounds}
+\end{equation}
+For the second estimate, both right centers have norm at most
+\(\norm{s_1}+\xi\). The right movement estimate also gives
+\begin{equation}
+ \xi^2\le2qb'\le2qB_1.
+ \label{eq:xi-bound}
+\end{equation}
+The term involving the center norm in \eqref{eq:H} now enters through
+\begin{align}
+ D_*\xi
+ &\le2\sqrt{(T+\norm{s_1}^2)qb'}\nonumber\\
+ &\le B_1q+\frac{(T+\norm{s_1}^2)b'}{B_1}
+ =B_1H.
+ \label{eq:Dxi}
+\end{align}
+Since \(p\le\ell\), Lemma~\ref{lem:four} and \eqref{eq:dr} imply
+\[
+ |\cD M|\le4\ell(\sqrt T+Z)(\xi+qZ).
+\]
+Bound the two parts of the last product separately. By
+\eqref{eq:Z-bounds}--\eqref{eq:Dxi},
+\begin{align*}
+ (\sqrt T+Z)\xi
+ &\le9D_*\xi+4\xi^2
+ \le9B_1H+8qB_1,\\
+ (\sqrt T+Z)qZ
+ &\le17\sqrt{B_1}\,q\,16\sqrt{B_1}
+ =272qB_1.
+\end{align*}
+Thus
+\[
+ |\cD M|
+ \le4\ell B_1(9H+280q)
+ \le1156 B_1\ell H,
+\]
+where \(q\le H\). Lemma~\ref{lem:variation} proves the last inequality
+in \eqref{eq:mixed}.
+\end{proof}
+
+One can also see the product structure by interpolating the two
+endpoint states on each axis. For \(a,b\in[0,1]\) put
+\[
+ P(a)=P_0+aU,\quad r(a)=r_0+ad_r,\qquad
+ Q(b)=Q_0+bV,\quad s(b)=s_0+bd_s.
+\]
+Set \(N=(P(a)+Q(b))^{-1}\), \(v=N(r(a)-s(b))\), and
+\(K=(r(a)-s(b))^\top v/2\). Differentiation gives
+\[
+ \partial_a K=d_r^\top v-\tfrac12v^\top Uv,\qquad
+ \partial_b v=-N(d_s+Vv),
+\]
+and hence
+\[
+ \partial_b\partial_a K
+ =-(d_r-Uv)^\top N(d_s+Vv).
+\]
+The sum of inverse Hessians is a convex combination of the four corner
+sums, so it is bounded below by \(\Id/4\) everywhere. The two estimates
+in \eqref{eq:Z-bounds} hold throughout the square by convexity of the
+norm applied to the interpolated centers. Integration therefore gives
+the same bound as in Lemma~\ref{lem:mixed}. This argument does not
+require the maximum of \(\norm{v}\) to occur at a corner. Neither
+interpolation nor differentiation is used by the algorithm.
+
+\subsection{One partition of each axis}
+
+Return to a rectangle satisfying \eqref{eq:enlarged}. The cases
+\(M_c=0\) and \(r=0\) have exact additive representations by
+Lemma~\ref{lem:scale} and the constant-function observation,
+respectively. In the remaining case choose the orientation given by
+\eqref{eq:orientation-left} or \eqref{eq:orientation-right}.
+
+First suppose that \eqref{eq:orientation-left} applies. Take
+\(T=\tau=7M_c\) and choose the largest dyadic number \(\eta=2^{-v}\),
+\(v\) a nonnegative integer, such that
+\begin{equation}
+ 16800\eta^2\le\eps.
+ \label{eq:grid}
+\end{equation}
+Then \(\eta^{-1}=\Theta(k)\). Introduce the two nondecreasing
+coordinates
+\begin{equation}
+ U_i=\ell(i_c,i),\qquad W_j=\omega(j_c,j).
+ \label{eq:coordinates}
+\end{equation}
+They lie in \([0,2r+1]\) and \([0,18r+10]\) by
+\eqref{eq:ell-total} and \eqref{eq:omega-total}. Partition each
+coordinate axis into half-open intervals of width \(\eta\) starting
+at zero. The nonempty preimages give consecutive blocks of indices,
+at most
+\[
+ 1+\frac{2r+1}{\eta}
+ \quad\text{and}\quad
+ 1+\frac{18r+10}{\eta}
+\]
+on the respective axes.
+
+For a product of blocks with first row \(i_0\) and first column \(j_0\),
+define
+\begin{equation}
+ \whM_{ij}=
+ M_{i,j_0}+M_{i_0,j}-M_{i_0,j_0}
+ +1200\eta^2\gamma_j.
+ \label{eq:additive}
+\end{equation}
+Each term depends on at most one of \(i,j\) within this product.
+Additivity of the variation coordinates shows that the two differences
+from the first indices are each at most \(\eta\). Lemma~\ref{lem:mixed}
+gives
+\[
+ \left|M_{ij}-M_{i,j_0}-M_{i_0,j}+M_{i_0,j_0}\right|
+ \le1156\eta^2\gamma_j.
+\]
+The correction in \eqref{eq:additive} makes the error one-sided.
+Using \eqref{eq:orientation-left} gives
+\begin{equation}
+ 0\le\whM_{ij}-M_{ij}
+ \le2400\eta^2\gamma_j
+ \le16800\eta^2M_{ij}
+ \le\eps M_{ij}.
+ \label{eq:additive-error}
+\end{equation}
+For \eqref{eq:orientation-right} we interchange the axes in the
+coordinate construction and use \(1200\eta^2\gamma_i\) as the
+correction. The same proof gives \eqref{eq:additive-error} with
+\(\gamma_i\) in place of \(\gamma_j\).
+
+We record the local result.
+
+\begin{proposition}[Local additive representation]
+\label{prop:local}
+A rectangle satisfying \eqref{eq:enlarged} admits a partition of
+each axis into \(O_d(k)\) consecutive blocks. On every product of
+blocks, a row term plus a column term satisfies \eqref{eq:one-sided}.
+The reference pair, orientation, and left blocks can be fixed when
+the first column of the rectangle arrives. The right blocks can
+subsequently be formed in arrival order, provided the rectangle
+continues to satisfy \eqref{eq:enlarged}.
+\end{proposition}
+
+\begin{proof}
+The estimates just proved establish the representation and its size.
+Lemma~\ref{lem:scale} and the choice following it justify the
+orientation at the first column. All the quantities for a left index
+then use only its function and the reference data. For a right index
+the same holds upon receiving its function. The additive coordinates
+compare the current index with the first index of the rectangle,
+so their definitions do not involve its final index.
+\end{proof}
+
+The estimates also apply under the ordinary condition
+\eqref{eq:ordinary} on a subrectangle where
+\(\max_i\alpha_i\le\min_j\beta_j\). In that case choose
+\(T=\max_i\alpha_i\), \(\tau=0\) and use
+\(\gamma_j=\beta_j\le M_{ij}\). When
+\(\max_j\beta_j<\min_i\alpha_i\), interchange the axes and take
+\(T=\min_i\alpha_i\). In either use the reference functions of the
+original rectangle must be retained, since changing them changes the
+minimum values used in the comparison. The enlarged trace permits the
+single partition of Proposition~\ref{prop:local} without a further
+division according to the order of these minimum values.
+
+\section{Causal construction of the matrix search}
+\label{sec:implementation}
+
+We now construct the rectangles and charge the work of building and
+rebuilding their search structures.
+
+\subsection{Selecting rectangles as columns arrive}
+
+First test \(\eps m^2\le1\). If this holds, use \(\whM=M\) and
+evaluate all \(m\) candidates at each arrival. This test precedes any
+construction of a precision grid. In the remaining case \(m>k\),
+construct the step \(\eta\) of \eqref{eq:grid} and a binary tree of
+the left index interval. Each internal node splits its interval into
+two consecutive intervals whose lengths differ by at most one.
+
+Partition \([-(2d+1),2d+1]\) into fixed bands of width at most \(1/2\).
+Use half-open bands, with the final endpoint included in the last band.
+Their number is \(O_d(1)\).
+
+At an arrival \(j\), traverse the tree from its root. At a node with
+interval \(I=[l,r']\) of length \(s\), use the following rules in the
+order listed.
+\begin{enumerate}
+ \item If \(\eps s^2\le1\), evaluate all the candidates in \(I\)
+ directly, defining their entries in this column by \(M_{ij}\).
+ \item Otherwise, if \(\Xi(l,j)\) and \(\Xi(r',j)\) lie in the same
+ band, select this node with that band.
+ \item In all other cases, visit both children.
+\end{enumerate}
+The direct and selected nodes partition the left indices for this
+column. By monotonicity in \(i\), every value at a selected node lies
+in its assigned band.
+
+At a fixed depth there are \(O_d(1)\) nodes requiring further descent.
+Each contains a change between consecutive left indices crossing a band
+boundary, and there are only \(O_d(1)\) such changes in a column.
+Hence the number of visited nodes per depth is \(O_d(1)\). The
+truncation of the tree at size at most \(k\) leaves
+\[
+ O(\log(2+m/k))
+\]
+depths. The lengths of intervals at a given depth differ by at most
+one, by induction on depth. At the first depth with an interval of
+length at most \(k\), every interval has length at most
+\(\lfloor k\rfloor+1\). Each child at the next depth therefore has
+length at most \(\lfloor k\rfloor\), since \(k\ge1\).
+Direct evaluations occur at at most two consecutive depths and cost
+\(O_d(k)\) per arrival.
+
+\begin{lemma}[Number of activity periods]
+\label{lem:periods}
+A fixed node of length greater than \(k\) is selected with a fixed band
+in at most two intervals of arrival times. Each such interval \(J\)
+gives a rectangle \(I\times J\) satisfying \eqref{eq:enlarged}.
+\end{lemma}
+
+\begin{proof}
+For a band \(\mathcal B\), the times when the entire node
+\(I=[l,r']\) lies in \(\mathcal B\) are
+\[
+ T(I,\mathcal B)=
+ \{j:\Xi(l,j)\in\mathcal B\}\cap\{j:\Xi(r',j)\in\mathcal B\}.
+\]
+Each set in the intersection is an interval because \(\Xi\) is
+nonincreasing in \(j\). For a nonroot node with parent \(I^+\),
+\(T(I^+,\mathcal B)\) is an interval contained in
+\(T(I,\mathcal B)\). At a time in \(T(I,\mathcal B)\), any selected
+ancestor must be in the same band, since it contains \(I\) and
+the bands are disjoint. In that case the parent also lies in
+\(\mathcal B\). Conversely, if the parent lies in \(\mathcal B\),
+either it or an ancestor is selected before \(I\) is reached.
+The size cutoff cannot intervene because all ancestors are larger
+than \(I\). Thus the selection times are
+\(T(I,\mathcal B)\setminus T(I^+,\mathcal B)\), with the parent
+term omitted at the root. There are at most two intervals. All
+entries of each resulting rectangle have \(\Xi\) in the same band
+of width at most \(1/2\), proving \eqref{eq:enlarged}.
+\end{proof}
+
+Call a maximal interval of selection with one band an \emph{activity
+period}. If a node is selected in a different band at the next
+arrival, it begins a new period. The first column of a period provides
+the reference data for Proposition~\ref{prop:local}. The structure
+can continue until the first arrival on which the node is no longer
+selected with that band. There is no need to find this arrival in
+advance.
+
+\subsection{Search within an activity period}
+
+Fix one period \(I\times J\). If \(M_c=0\), retain the smallest
+potential in \(I\) and its index. If \(r=0\), minimize the row term
+plus the potential once and add the current column term. These cases
+take \(O_d(|I|+|J|)\) time.
+
+Otherwise form the left blocks \(\cI\) of
+Proposition~\ref{prop:local}. In the orientation of
+\eqref{eq:additive}, when the first column \(j_0\) of a new right
+block arrives, compute for each \(I_0\in\cI\)
+\begin{equation}
+ V_{I_0}=\min_{i\in I_0}(u_i+M_{i,j_0})
+ \label{eq:row-min}
+\end{equation}
+together with one minimizing index. This requires one scan of \(I\).
+Let \(i_0=\min I_0\) in each block. During the right block the answer
+from the node is
+\begin{equation}
+ \min_{I_0\in\cI}
+ \{V_{I_0}+M_{i_0,j}-M_{i_0,j_0}\}
+ +1200\eta^2\gamma_j.
+ \label{eq:block-query}
+\end{equation}
+The minimizing index stored with the winning block is a witness for
+the value. In the other orientation, add
+\(1200\eta^2\gamma_i\) inside the minimum in \eqref{eq:row-min}
+and omit the final correction in \eqref{eq:block-query}.
+Both formulas follow by minimizing the additive representation exactly.
+
+There are \(O_d(k)\) nonempty right blocks. Rebuilding their row
+minima costs \(O_d(k|I|)\) in total. Each arrival inspects
+\(O_d(k)\) left blocks. Computing the left coordinates, maintaining
+the current right coordinate, and initializing or discarding the
+state fit within the bound
+\begin{equation}
+ O_d\bigl(k(|I|+|J|)\bigr)
+ \label{eq:period-time}
+\end{equation}
+for the full period. An arrival can skip many empty coordinate
+intervals. Only the first column in a nonempty block requires a scan.
+
+For each column, take the minimum over all selected nodes and all
+direct evaluations, carrying the witness along. Ties can be resolved
+by a fixed total order of the original indices. This comparison is
+the only use of the relative sizes of answers from different nodes.
+All matrix entries have been defined independently of the potentials.
+
+\subsection{Total cost and active space}
+
+Sum over all activity periods. Lemma~\ref{lem:periods} bounds the
+number of periods at any node by \(O_d(1)\). The node lengths at a
+fixed depth sum to at most \(m\). The traversal bound controls the
+number of periods containing each column. Consequently
+\begin{align}
+ \sum_{\text{periods}}|I|
+ &=O_d(m\log(2+m/k)),\nonumber\\
+ \sum_{\text{periods}}|J|
+ &=O_d(n\log(2+m/k)).
+ \label{eq:charges}
+\end{align}
+Summing \eqref{eq:period-time} and adding the direct evaluation
+cost proves \eqref{eq:matrix-time} when \(m>k\). For \(m\le k\)
+the initial direct method costs \(O_d(m+mn)\), which satisfies the
+same bound. In particular the cost of finding \(\eta\) is avoided
+when \(k\) is much larger than the input size. With no right arrivals
+the direct method requires only \(O_d(m)\) initialization time.
+For \(m>k\), the tree takes \(O(m)\) time to build and the grid
+step takes \(O(\log(2+k))=O(m)\) time to find. Periods are
+initialized only upon selection.
+
+At any time the selected nodes have disjoint left intervals.
+For a selected node it suffices to store the occupied left blocks,
+their minima, the reference data, and the current right block data.
+The required space at that node is \(O_d(|I|)\). One can track the
+previous and current lists of selected nodes, using marks on the
+tree to discard periods that have just ended. Each list is obtained
+during the traversal, and work to release a period's state can be
+charged to its construction. The tree and all simultaneous states
+take \(O_d(m)\) words. The history of right functions need not be
+stored for this search.
+
+\subsection{Arithmetic and the implicit representation}
+
+We detail how to perform the computations in the specified model.
+A positive semidefinite matrix \(S\) of rank \(r\) has a nonsingular
+principal submatrix of order \(r\). For example, express it as a Gram
+matrix and choose \(r\) independent generating vectors. The associated
+coordinate subspace is a complement of \(\ker S\), since the
+restricted form is positive definite and has dimension \(r\).
+Use symmetric elimination with diagonal pivots. A nonzero positive
+semidefinite matrix has a positive diagonal entry, since a zero
+diagonal entry forces its entire row and column to vanish. Permute
+a positive entry to the pivot position and eliminate its row and
+column. The Schur complement is positive semidefinite, as follows
+by minimizing the quadratic form over the pivot coordinate. Each
+step reduces the rank by one. The selected original indices give
+a principal submatrix whose determinant is the product of the
+positive pivots. For a matrix of order \(p\) this takes \(O(p^3)\)
+arithmetic operations and comparisons.
+
+If \(S=D+E\) and \(D',E',S'\) are restrictions to this subspace,
+then
+\begin{equation}
+ \Psi(D,E)=\tr((D'-E')(S')^{-1}).
+ \label{eq:psi-implementation}
+\end{equation}
+To see the congruence explicitly, let \(Q\) have orthonormal columns
+spanning \(\im S\) and let \(Z\) be a basis matrix of the chosen
+complement. Then \(Q^\top Z\) is nonsingular. The forms \(D,E,S\)
+all vanish on \(\ker S\), so their representations in \(Z\) are
+the common congruence by \(Q^\top Z\) of their representations in
+\(Q\). This proves \eqref{eq:psi-implementation} and justifies the
+coordinate use of the inverse inequality. The zero-rank trace is zero.
+
+There is no need to compute the normalizing square root of \(a+b\).
+In the original coordinates on the chosen complement put \(S=a+b\)
+and choose a reference minimizer \(z_c\). Split the reference form
+by adding \((z-z_c)^\top S(z-z_c)/4\) to each difference in
+\eqref{eq:split}. Write
+\[
+ \overline P_i=(D_i-a+S/2)^{-1}
+\]
+and let \(\overline r_i\) be the displacement of the resulting left
+minimizer from \(z_c\). In the normalized coordinates,
+\begin{equation}
+ \tr(P_i)=\tr(S\overline P_i),\qquad
+ \norm{r_i}^2=\overline r_i^\top S\overline r_i.
+ \label{eq:normalized-arithmetic}
+\end{equation}
+Indeed, the change of coordinates \(x=S^{1/2}(z-z_c)\) would give
+\(P_i=S^{1/2}\overline P_iS^{1/2}\) and
+\(r_i=S^{1/2}\overline r_i\). The right formulas are identical.
+All the minimum values and displacements used here can be found by
+solving linear systems and evaluating quadratic forms. In singular
+normal equations we choose one solution by fixing the free variables.
+Consistency was established at the start of Section~\ref{sec:trace}.
+
+The calculation of \(\eta\) begins at \(1\) and repeatedly halves
+until \eqref{eq:grid} holds. This takes \(O(\log(2+k))\) operations,
+incurred only when \(k<m\). Each coordinate is monotone, so block
+boundaries can be advanced by addition and comparison. Even processing
+empty coordinate intervals in turn costs \(O_d(k)\) per activity
+period. Only occupied blocks are stored. Binary tree lengths and
+array indices can use ordinary integer counters, with integer halves
+of lengths up to \(m\) tabulated by a linear scan if necessary.
+Thus no real floor operation, eigenvalue computation, or perturbation
+is required.
+
+For the retained representation in Theorem~\ref{thm:matrix}, store
+the input, \(\eps\), and the direct-mode indicator. In tree mode
+also retain \(\eta\), the left tree with its index intervals, and
+at each node a list of its periods with their time endpoints.
+A period record specifies its reference indices and whether it
+has zero cost, has rank zero, or uses the coordinate construction.
+In the last case retain the choice of complement, orientation, and
+coordinate origins. By Lemma~\ref{lem:periods} each node has
+\(O_d(1)\) records, each of \(O_d(1)\) words. There are \(O(m)\)
+nodes. Integer halves for the index searches can be tabulated
+through \(\max\{m,n\}\), extending the table as needed. The total
+is \(O_d(m+n)\) words. Past lists of occupied blocks need not be saved.
+
+To recover entry \((i,j)\) in direct mode, return \(M_{ij}\).
+Otherwise follow the path for \(i\) in the left tree, checking
+each node's period list for a time interval containing \(j\).
+At a size-cutoff node return \(M_{ij}\). At the matching period
+return zero if \(M_c=0\), and return \(f_i(0)+h_j(0)\) if \(r=0\).
+In a nontrivial period compute the coordinates from their endpoints
+by \eqref{eq:coordinates} and
+\eqref{eq:normalized-arithmetic}. A power of two strictly larger than
+the known coordinate bound gives an initial interval for bisection.
+Bisect to width \(\eta\), comparing with the midpoint at each step
+using the fixed half-open convention. Binary search on the original
+indices of the period then recovers the first indices of the two
+occupied blocks. Formula~\eqref{eq:additive} or its transposed version
+recovers the entry. This is a linear-space representation without a
+claim of constant-time random access.
+
+These constructions prove Theorem~\ref{thm:matrix}.
+
+\section{From cumulative search to interval optimization}
+\label{sec:cross}
+
+We next give the direct application to \eqref{eq:dp}. It isolates the
+remaining dependence on the input length and explains the role of
+the additional compression argument.
+
+\subsection{Prefix coefficients and crossing searches}
+
+For each \(t\), let \(\widetilde L_t\) be the enlarged coefficient
+matrix of \(L_t\) in the convention of Section~\ref{sec:trace}.
+Maintain
+\[
+ S_0=0,\qquad S_j=\sum_{t=1}^j\widetilde L_t.
+\]
+The interval loss in \eqref{eq:interval} has coefficient matrix
+\(S_j-S_i\). A minimum and one minimizing parameter can be computed
+in \(O_d(1)\) time from this difference.
+
+Fix an index \(b\), a set of starts \(i\le b\), and increasing
+endpoints \(j>b\). Define the two families
+\begin{equation}
+ f_i(z)=\sum_{i<t\le b}L_t(z),\qquad
+ h_j(z)=\sum_{b<t\le j}L_t(z).
+ \label{eq:cross-families}
+\end{equation}
+Order the starts by decreasing index. Both resulting sequences are
+cumulative, because every difference in this order is a sum of
+nonnegative convex quadratics. The identity
+\begin{equation}
+ \min_z(f_i(z)+h_j(z))=C(i,j]
+ \label{eq:cross-cost}
+\end{equation}
+holds for every pair. There is no requirement that the starts be
+consecutive or that the first right function vanish. This flexibility
+will be used when search instances are merged.
+
+\subsection{A direct divide and conquer bound}
+
+For comparison, use a complete binary interval tree on the time
+indices \(0,1,\ldots,n\), padding at the end to a power of two.
+Each pair \(i<j\) is assigned to the unique node whose left half
+contains \(i\) and whose right half contains \(j\). It is the smallest
+tree interval containing both indices.
+
+When the left half of a node has been processed, its start values
+are known. Initialize a crossing search on that half using
+\eqref{eq:cross-families} with \(b\) the final index of the left
+half. Feed it the right endpoints as they arrive. Use potentials
+\(R_i+\lambda\). At endpoint \(j\), take the least answer over the
+crossing searches that receive \(j\), and let \(\pi_j\) be the
+corresponding start. Recompute
+\[
+ R_j=R_{\pi_j}+\lambda+C(\pi_j,j]
+\]
+from the true cost. The approximation for any edge used in this
+construction satisfies \eqref{eq:one-sided}. For an optimal last
+start \(i^*\) in \eqref{eq:dp}, induction gives
+\begin{align*}
+ R_j
+ &\le R_{i^*}+\lambda+(1+\eps)C(i^*,j]\\
+ &\le (1+\eps)F_{i^*}+\lambda+(1+\eps)C(i^*,j]\\
+ &\le(1+\eps)F_j.
+\end{align*}
+The lower bound follows from the feasible parent path. In particular
+the approximation factor does not get raised to the number of
+segments.
+
+At dyadic scale \(s\), the sum of the lengths of the crossing
+instances is \(O(n)\), with individual left lengths at most \(s\).
+Theorem~\ref{thm:matrix} gives the total at this scale as
+\[
+ O_d\bigl(n\min\{s,k\}\log(2+s/k)\bigr).
+\]
+The scales \(s\le k\) sum geometrically. The larger scales contribute
+at most a constant times
+\(nk\log^2(2+n/k)\). The expression
+\(\min\{s,k\}\log(2+s/k)\) is also \(O(s)\) at every scale.
+Thus the total is
+\begin{equation}
+ O_d\left(n\min\{n,k\log^2(2+n/k)\}\right).
+ \label{eq:ordinary-dp-time}
+\end{equation}
+The left halves of the crossing searches active at a given arrival are
+disjoint, giving linear space.
+
+The tree schedule itself can be made independent of the horizon.
+Use all aligned dyadic intervals of nonnegative integer indices,
+starting a search only when its first right index is reached.
+For a finite prefix, all searches so begun are contained in the
+complete padded tree for that prefix. The completed left halves can
+be maintained by merging adjacent equal-length intervals as a binary
+counter. Searches whose right half ends at the current index can be
+released after their queries. This gives the same finite-prefix
+accounting as above.
+
+To obtain Theorem~\ref{thm:dp}, we will use smaller sets of starts
+and different potentials. The resulting reduction needs only two
+elementary inequalities about the true interval costs.
+
+\begin{lemma}[Splitting an interval]
+\label{lem:superadditive}
+For \(i\le p\le j\),
+\begin{equation}
+ C(i,j]\ge C(i,p]+C(p,j].
+ \label{eq:superadditive}
+\end{equation}
+In particular \(C(i,p]\le C(i,j]\) and \(C(p,j]\le C(i,j]\).
+\end{lemma}
+
+\begin{proof}
+For any common parameter \(z\), the two partial sums are at least
+their respective minima. Add these inequalities and minimize over
+\(z\). The remaining assertions use nonnegativity.
+\end{proof}
+
+\section{Compressing the candidate starts}
+\label{sec:compression}
+
+This section proves Theorem~\ref{thm:dp}. The central point is to
+separate the value used for searching from the cost of the reported
+parent path. A monotone search value will permit compression even when
+the realized costs of two candidate paths differ.
+
+\subsection{Search values and representatives}
+
+Use the internal precision and constants
+\begin{equation}
+ \delta=\eps/2,\qquad h=\delta\lambda,\qquad
+ A=(1+\delta)\lambda,\qquad
+ W=A+\frac{(1+\delta)A}{\delta}.
+ \label{eq:constants}
+\end{equation}
+Start with \(B_0=R_0=0\). Let \(S_j^{\mathrm{rep}}\) denote the starts
+available just before the query at time \(j\). The rules defining this
+set are given below. Search at precision \(\delta\) to compute
+\begin{equation}
+ V_j=\min_{i\in S_j^{\mathrm{rep}}}
+       \{B_i+\lambda+\whC(i,j]\},
+ \qquad \pi_j\ \text{a minimizing index},
+ \label{eq:search-dp}
+\end{equation}
+where for \(i\in S_j^{\mathrm{rep}}\) the required approximation
+property is
+\begin{equation}
+ C(i,j]\le\whC(i,j]\le(1+\delta)C(i,j].
+ \label{eq:edge-delta}
+\end{equation}
+Exact evaluation is allowed in this formula. Different groups of
+starts may use different instances of Theorem~\ref{thm:matrix}.
+
+Update the search value and reported cost by
+\begin{align}
+ B_j&=
+ \begin{cases}
+ B_{j-1},&V_j\le B_{j-1},\\
+ V_j+h,&V_j>B_{j-1},
+ \end{cases}
+ \label{eq:B-update}\\
+ R_j&=R_{\pi_j}+\lambda+C(\pi_j,j].
+ \label{eq:R-update}
+\end{align}
+The latter cost is evaluated exactly from the prefix coefficients.
+By induction,
+\begin{equation}
+ R_j\le V_j\le B_j.
+ \label{eq:BR}
+\end{equation}
+Indeed, substitute \(R_{\pi_j}\le B_{\pi_j}\) and the lower bound in
+\eqref{eq:edge-delta} into \eqref{eq:R-update}. The second inequality
+follows from \eqref{eq:B-update}. The sequence \(B_j\) is nondecreasing,
+and each strict increase is greater than \(h\).
+
+For each run of equal values of \(B\) in a retained group, keep
+only its latest index as a representative. For
+\(0\le i\le i'<t\) with \(B_i=B_{i'}\) and
+\(i'\in S_t^{\mathrm{rep}}\), the upper bound in
+\eqref{eq:edge-delta} and Lemma~\ref{lem:superadditive} give
+\begin{equation}
+ B_{i'}+\lambda+\whC(i',t]
+ \le B_i+\lambda+(1+\delta)C(i,t].
+ \label{eq:replace}
+\end{equation}
+Thus the available representative gives the upper estimate needed
+for \(i\), including the case \(i'=i\). No approximate edge from
+an unavailable start is needed. We have used no ordering of the
+approximate entries across rows or across different search instances.
+
+\subsection{Groups of starts}
+
+Partition the indices as their search values are computed. Let
+\(s_0=0\) be the first group start. For a current start \(s_q\), the
+next group begins at the first index \(j>s_q\) for which
+\begin{equation}
+ B_j-B_{s_q}\ge W.
+ \label{eq:group}
+\end{equation}
+The new starting index is \(s_{q+1}=j\). The test is made after the
+query and updates at \(j\). The group with first index \(s_q\)
+contains the indices through \(s_{q+1}-1\), if the next group exists.
+
+At all times retain representatives of the current group and its
+immediately preceding group, when present. Once the next group start
+has been determined, discard the search structures of groups older
+than these two. The latest index \(j-1\) is always available for the
+query at \(j\), so the search set is nonempty.
+
+Within one group the range of \(B\) is less than \(W\), and the
+separation of distinct values is greater than \(h\). At a new
+boundary \(j=s_{q+1}\), minimality of \(j\) gives
+\[
+ B_{j-1}-B_{s_q}<W\le B_j-B_{s_q}.
+\]
+Thus \(B_j>B_{j-1}\), and a run of equal values cannot cross a
+group boundary. The number of representatives in one group is at most
+\begin{equation}
+ K_0=1+\frac Wh
+ =1+\frac{(1+\delta)(1+2\delta)}{\delta^2}
+ =O(\delta^{-2}).
+ \label{eq:K}
+\end{equation}
+The ratio \(W/h\) is independent of \(\lambda>0\). This bound uses
+the actual value at which a group begins. Even a very large jump
+in a single observation starts just one new group.
+
+\subsection{A bound valid until a group is discarded}
+
+\begin{lemma}[Retained starts]
+\label{lem:retention}
+Let \(i\) belong to group \(q\). For every later index \(t\) through
+and including the query at \(s_{q+2}\), if that index exists,
+\begin{equation}
+ B_t\le B_i+A+(1+\delta)C(i,t].
+ \label{eq:local}
+\end{equation}
+If \(s_{q+2}\) has not yet occurred, the bound holds through the
+current index.
+\end{lemma}
+
+\begin{proof}
+Throughout this range the group of \(i\) is still available at the
+time of the query. Its representative for \(B_i\) is \(i\) or a
+later start of the same value. Equation~\eqref{eq:replace} gives
+\[
+ V_t\le B_i+\lambda+(1+\delta)C(i,t].
+\]
+Let
+\[
+ D_i(t)=B_i+A+(1+\delta)C(i,t].
+\]
+This function of \(t\) is nondecreasing by
+Lemma~\ref{lem:superadditive}. Since \(A=\lambda+h\), the last
+inequality gives \(V_t+h\le D_i(t)\). The update rule thus implies
+\[
+ B_t\le\max\{B_{t-1},D_i(t)\}.
+\]
+At the first such time \(B_i\le D_i(i+1)\). Induction proves the
+claim.
+\end{proof}
+
+The proof shows why the monotone update need not introduce a new
+additive error every time an interval is extended. When \(B_t\)
+inherits its previous value, the previous upper bound remains valid
+by interval monotonicity.
+
+\begin{lemma}[Cost at removal]
+\label{lem:removal}
+If \(i\) belongs to group \(q\) and \(p=s_{q+2}\) exists, then
+\begin{equation}
+ A\le\delta C(i,p].
+ \label{eq:pay}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We have \(B_i\le B_{s_{q+1}}\) and
+\(B_p-B_{s_{q+1}}\ge W\), so \(B_p-B_i\ge W\).
+The query at \(p\) still uses group \(q\). Applying
+Lemma~\ref{lem:retention} at that query gives
+\[
+ W\le B_p-B_i\le A+(1+\delta)C(i,p].
+\]
+Substituting the definition of \(W\) in \eqref{eq:constants} gives
+\eqref{eq:pay}.
+\end{proof}
+
+Through the query at which its group is discarded, a start \(i\)
+is represented at each later query \(t\) by some
+\(i'\in S_t^{\mathrm{rep}}\) with \(i\le i'<t\) and \(B_{i'}=B_i\).
+The representative can change while the group is retained.
+At the discard query \(p=s_{q+2}\), the original start \(i\)
+satisfies \(A\le\delta C(i,p]\). This conclusion makes no assumption
+about the size of a one-observation residual.
+
+\subsection{Comparison with arbitrary start indices}
+
+\begin{lemma}[All interval comparisons]
+\label{lem:all-intervals}
+For every \(0\le i<j\),
+\begin{equation}
+ B_j\le B_i+(1+\eps)(\lambda+C(i,j]).
+ \label{eq:all}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Starting at \(t_0=i\), suppose the current start belongs to group
+\(q\). If \(s_{q+2}\) exists and is strictly less than \(j\), use it as
+the next point. Otherwise use \(j\) and finish. This defines a finite
+sequence
+\[
+ i=t_0<t_1<\cdots<t_a=j.
+\]
+For each part put \(C_\nu=C(t_{\nu-1},t_\nu]\).
+Lemma~\ref{lem:retention} applies to every part, and
+Lemma~\ref{lem:removal} gives \(A\le\delta C_\nu\) for all but
+possibly the last part. Consequently
+\begin{align}
+ B_j-B_i
+ &\le aA+(1+\delta)\sum_{\nu=1}^a C_\nu\nonumber\\
+ &\le A+\delta\sum_{\nu<a}C_\nu
+          +(1+\delta)\sum_{\nu=1}^a C_\nu\nonumber\\
+ &\le A+(1+2\delta)\sum_{\nu=1}^a C_\nu\nonumber\\
+ &\le A+(1+2\delta)C(i,j].
+ \label{eq:telescoping}
+\end{align}
+The last step is the iterated inequality
+\eqref{eq:superadditive}. Use \(2\delta=\eps\) and
+\(A=(1+\delta)\lambda\) to obtain \eqref{eq:all}.
+\end{proof}
+
+The intermediate points in this proof are for the comparison only.
+The algorithm does not impose them as cuts on its output path.
+
+Take any optimal partition of \((0,j]\) in \eqref{eq:dp}.
+Sum \eqref{eq:all} along its segments, starting with \(B_0=0\).
+This gives \(B_j\le(1+\eps)F_j\).
+The reported parent is strictly earlier than its endpoint, so
+\eqref{eq:R-update} describes an actual partition. Its true cost is
+at least \(F_j\). Together with \eqref{eq:BR}, we have proved
+\begin{equation}
+ F_j\le R_j\le V_j\le B_j\le(1+\eps)F_j.
+ \label{eq:full-guarantee}
+\end{equation}
+
+\subsection{Maintaining the representatives causally}
+
+It remains to implement \eqref{eq:search-dp} without scanning all
+\(O(\delta^{-2})\) representatives on every arrival. We distinguish
+the latest start of the current run of equal \(B\) values from
+representatives of completed runs.
+
+The latest start is always \(j-1\) when \(j\) arrives. Evaluate its
+candidate directly. Representatives of completed runs are immutable
+while their group is retained. For each group maintain a linked
+list of its nonempty arrays in strictly increasing order of
+power-of-two size. The arrays contain disjoint sets of starts,
+ordered from newest to oldest both within arrays and along the
+list. Each list entry stores the size, the array and search-state
+pointers, and the link to the next entry. A group with \(c\ge1\)
+completed representatives has at most
+\(1+\lfloor\log_2 c\rfloor\) entries. An empty group has an empty
+list. A query visits only the entries present.
+
+To insert a completed representative, start with a pending size
+of one. Scan from the front of the list, marking the first
+unmarked array for merging whenever its size equals the pending
+size and doubling the pending size after each match. Stop at
+the end or at the first larger size. Allocate one array of the
+final pending size. Copy the new representative followed by the
+marked arrays in list order, preserving decreasing start order.
+Replace the marked prefix by this array at the front of the list.
+Construct a search instance only for the final array, including
+the singleton case when there was no match.
+
+For each installed array \(\mathcal A\), let \(b\) be its largest
+start. Construct a
+search instance from \eqref{eq:cross-families} with this \(b\), the
+starts in decreasing order, and potentials \(B_i+\lambda\).
+Use precision \(\delta\) in Theorem~\ref{thm:matrix}. The instance will
+receive only endpoints \(j>b\). At its first query, obtain the whole
+right function from \(S_j-S_b\). At later queries the differences are
+again sums of the arriving losses. There is no need to feed the
+instance any of the earlier right functions.
+
+When an array is merged into a larger array, discard its search
+state after constructing the replacement. Changing the approximation
+of a pair in a new instance causes no problem, since the proof of
+\eqref{eq:full-guarantee} has used only \eqref{eq:edge-delta} for
+queries actually made. In particular the adaptive choice of arrays is
+compatible with the deterministic entrywise estimates.
+
+More explicitly, the processing order for arrival \(j\) is as follows.
+\begin{enumerate}
+ \item Append the loss to the prefix coefficients. Query the arrays
+ of the retained groups and evaluate the latest start \(j-1\)
+ directly. Take the minimum and record \(\pi_j\).
+ \item Compute \(B_j,R_j\) by \eqref{eq:B-update} and
+ \eqref{eq:R-update}. The parent and realized cost are now final.
+ \item If \(B_j>B_{j-1}\), insert \(j-1\) as a completed representative
+ into its own group, performing the entire sequence of size
+ matches before building the single new search instance.
+ If \(B_j=B_{j-1}\), the run continues and no insertion is made.
+ \item Test \eqref{eq:group}. If a new group starts, retain the former
+ current group as its predecessor and release the older group.
+ \item Set \(j\) as the new latest start.
+\end{enumerate}
+In particular, at \(j=s_{q+1}\) the strict increase proved in
+Section~6.2 ensures that \(j-1\) is inserted into group \(q\)
+before that group becomes the predecessor. At \(j=s_{q+2}\)
+the old group \(q\) is released only after the query at \(j\).
+Releasing it before that query would remove the comparison used
+in Lemma~\ref{lem:removal}.
+
+\subsection{Accounting for all construction and rebuilding}
+
+Let \(\mathcal A\) range over all installed array instances throughout
+their lifetimes, including arrays merged or discarded before receiving
+a query. Let \(m_{\mathcal A}\) be the number of starts in
+\(\mathcal A\) and \(q_{\mathcal A}\) its number of right queries.
+Write \(K=\lceil K_0\rceil\) for the bound of \eqref{eq:K}.
+This is an analysis parameter. Neither an array of size \(K\) nor
+a table of possible array sizes is allocated in advance.
+
+The sizes of successive installed arrays containing a given
+representative increase by factors of at least two, and all are
+at most \(K\). Since each observation completes at most one run,
+\begin{equation}
+ \sum_{\mathcal A}m_{\mathcal A}=O(n\log(2K)).
+ \label{eq:array-build}
+\end{equation}
+At any query there are at most two groups and at most
+\(1+\lfloor\log_2\min\{n,K\}\rfloor\) list entries in each.
+Hence
+\begin{equation}
+ \sum_{\mathcal A}q_{\mathcal A}=O(n\log(2K)).
+ \label{eq:array-query}
+\end{equation}
+Scanning the lists for queries costs
+\(O(n+\sum_{\mathcal A}q_{\mathcal A})\). Finding the prefix to
+merge, copying the representatives, and creating the left functions
+from prefix differences cost \(O_d(m_{\mathcal A})\) per new array.
+Theorem~\ref{thm:matrix}, applied over the lifetime
+of each instance with \(k_\delta=\delta^{-1/2}\), includes its
+internal construction and all its changes of activity periods.
+The resulting total time is bounded by
+\begin{align*}
+ &O_d\left(
+ \sum_{\mathcal A}(m_{\mathcal A}+q_{\mathcal A})
+ \min\{m_{\mathcal A},k_\delta\}
+ \log(2+m_{\mathcal A}/k_\delta)+n
+ \right)\\
+ &\hspace{12mm}=O_d\bigl(n\delta^{-1/2}\log^2(2K)\bigr)\\
+ &\hspace{12mm}=O_d\bigl(n\eps^{-1/2}\log^2(2+1/\eps)\bigr).
+\end{align*}
+Instances with \(q_{\mathcal A}=0\) require only
+\(O_d(m_{\mathcal A})\) initialization time. Releasing an instance
+and its list entry can be charged to its construction.
+
+The same implementation has an independent quadratic bound. For
+\(m,k'\ge1\),
+\[
+ \min\{m,k'\}\log(2+m/k')=O(m).
+\]
+A representative belongs to at most one installed array of each
+power-of-two size. Counting its contribution to
+\(m_{\mathcal A}^2\) as \(m_{\mathcal A}\) in each such array gives
+\[
+ \sum_{\mathcal A}m_{\mathcal A}^2
+ \le n\sum_{\substack{a\ge0\\2^a\le n}}2^a=O(n^2).
+\]
+At a given query the arrays contain disjoint starts, so
+\(\sum_{\mathcal A}q_{\mathcal A}m_{\mathcal A}=O(n^2)\).
+These two sums also bound the array construction and list traversal
+costs, since \(m_{\mathcal A}\ge1\). This proves both time bounds
+for the same unknown-horizon algorithm, and hence their minimum in
+\eqref{eq:dp-time}.
+
+The simultaneous arrays have total length \(O(n)\), and the list
+entries take constant space per nonempty array. During a merge the
+old arrays and their states coexist with just one replacement array
+and its state. Its length is one plus the sum of the merged lengths.
+Theorem~\ref{thm:matrix} therefore gives linear space even during
+reconstruction. Including \(S_j,B_j,R_j\)
+and the parents for all processed indices gives \(O_d(n)\) words.
+This finishes the proof of Theorem~\ref{thm:dp}.
+
+\section{Examples and input representations}
+\label{sec:examples}
+
+\subsection{Weighted regression and raw observation groups}
+
+In \eqref{eq:polynomial}, the enlarged coefficient matrix of one
+observation is
+\[
+ 2w_t
+ \begin{pmatrix}\phi_t\\-y_t\end{pmatrix}
+ \begin{pmatrix}\phi_t\\-y_t\end{pmatrix}^{\!\top}.
+\]
+Thus a prefix sum requires \(O_g(1)\) words per index. A short
+interval can have fewer independent observations than parameters.
+For instance, fitting a quadratic polynomial to two distinct
+abscissae leaves at least one free coefficient and gives residual
+zero. Solving a consistent system with free variables fixed recovers
+one such fit. The common-kernel and zero-cost parts of the search
+proof apply even when the rank changes at a later observation.
+
+More generally, a time step can contain a group of raw observations
+with shared parameter and loss
+\begin{equation}
+ L_t(z)=\sum_{\nu=1}^{k_t}
+       w_{t\nu}(y_{t\nu}-\phi_{t\nu}^\top z)^2+c_t,
+ \qquad w_{t\nu}>0,\quad c_t\ge0.
+ \label{eq:raw}
+\end{equation}
+Each summand contributes an enlarged matrix of rank at most one,
+and \(2c_t\) is added in the bottom right entry. When the raw lists
+are given instead of the aggregated coefficients, the total time
+including input aggregation is
+\begin{equation}
+ O_d\left(
+ \sum_{t=1}^n k_t+
+ n\min\{n,\eps^{-1/2}\log^2(2+1/\eps)\}
+ \right).
+ \label{eq:raw-time}
+\end{equation}
+The space remains \(O_d(n)\) if each group can be aggregated as it
+is read. Arbitrarily long raw lists cannot be absorbed into a
+unit-cost observation.
+
+To reconstruct a solution for any prefix, follow the stored parents
+back to zero. For each encountered interval solve its normal equations
+using the two prefix matrices. This takes \(O_d(1)\) time per segment
+in addition to listing the segment and its parameter.
+
+\subsection{A two-parameter example with positive minimum loss}
+
+Consider \(z=(u,v)\) and
+\[
+ \begin{aligned}
+ L_1(u,v)&=(u-1)^2+(u-3)^2=2(u-2)^2+2,\\
+ L_2(u,v)&=(u+v-5)^2+c,\\
+ L_3(u,v)&=(v-1)^2,
+ \end{aligned}
+ \qquad c\ge0.
+\]
+The first two Hessians have rank one and do not commute. The first
+observation alone has minimum cost \(2\), even though its minimizing
+parameter is not unique. The first two losses can attain their
+respective minima together at \((2,3)\), and the last two at
+\((4,1)\). For the full interval set \(a=u-2\) and \(b=v-1\).
+The residual in excess of \(2+c\) is
+\[
+ 2a^2+(a+b-2)^2+b^2.
+\]
+The normal equations \(3a+b=2\) and \(a+2b=2\) give
+\((a,b)=(2/5,4/5)\), with minimum \(8/5\). Thus the full prefix
+optimum is
+\[
+ F_3=2+c+\min\{\lambda+8/5,\,2\lambda\}.
+\]
+Either position for a single cut attains the two-segment term.
+This example uses grouped observations, singular individual losses,
+a positive minimum on a singleton, and arbitrary nonnegative
+observation constants.
+
+\subsection{Two behaviors of the representative groups}
+
+First take a polynomial \(P\) of degree at most \(g\) and let
+\(y_t=P(x_t)\) in \eqref{eq:polynomial}, with any positive weights.
+They can, for example, be \(2^{2^t}\). Every interval has cost zero.
+The entrywise guarantee forces every approximate edge cost to be zero.
+At time \(1\) the query gives \(V_1=\lambda\) and \(B_1=A\).
+Since \(A<W\), the start zero remains available. Inductively, at
+every nonempty prefix,
+\[
+ V_j=\lambda,\qquad B_j=(1+\delta)\lambda,\qquad
+ \pi_j=0,\qquad R_j=\lambda.
+\]
+The equal-value run can be arbitrarily long. Its latest representative
+keeps changing, whereas the realized cost of every prefix is exact.
+For example, if \(n\ge3\), then \(S_3^{\mathrm{rep}}=\{0,2\}\).
+Start \(1\) is represented by \(2\) even though \(C(1,3]=0\).
+
+For the opposite behavior, fix a finite length \(n\), set
+\(\lambda=1\), and take \(y_t=(-1)^tH_0\) in unweighted constant
+regression, with \(H_0^2>2n\). Every interval of length at least two
+contains a consecutive pair of opposite signs. The minimum squared
+error of that pair alone is \(2H_0^2\), which lower bounds the cost
+of the interval. Singletons have zero cost. In the exact recurrence,
+\(F_j=j\). In the approximate search the latest start has exact
+candidate \(B_{j-1}+1\). Inductively this is at most
+\((1+\delta)n\), less than every candidate corresponding to a longer
+interval. The updates therefore give
+\[
+ \pi_j=j-1,\qquad R_j=j,\qquad B_j=(1+\delta)j.
+\]
+For \(\delta=1/4\) we have \(h=1/4\), \(A=5/4\), and \(W=15/2\).
+The group starts are \(0,6,12,\ldots\) up to the chosen horizon.
+If \(n\ge12\), the query at time \(12\) still has the group
+starting at zero available. That group is released after the query.
+
+\subsection{Why a fixed number of segments is a different constraint}
+
+The crossing construction \eqref{eq:cross-families} allows potentials
+from a preceding layer of a dynamic program with a fixed segment
+count, on the starts for which that layer is feasible. The group
+removal proof relies specifically on the penalty in \eqref{eq:dp}.
+Varying this penalty alone also need not recover the optimum for
+every prescribed segment count.
+
+For example, the unweighted constant-regression sequence \(0,1,0\)
+has minimum residuals \(2/3,1/2,0\) for one, two, and three segments.
+Optimality of two segments under a constant penalty would require
+\[
+ \tfrac12+2\lambda\le\tfrac23+\lambda,\qquad
+ \tfrac12+2\lambda\le3\lambda.
+\]
+These require \(\lambda\le1/6\) and \(\lambda\ge1/2\), respectively.
+The distinction matters when deciding which uses of
+Theorem~\ref{thm:matrix} also admit the compression of
+Section~\ref{sec:compression}.
+
+\section{An exact scalar search}
+\label{sec:scalar}
+
+There is a separate exact construction when \(d=1\). It uses an
+ordered list of arcs on the lower envelope of the left functions.
+As a common quadratic coefficient increases, an arc that has once
+provided a minimizer continues to provide minimizers. We construct
+the history of the list in the reverse direction.
+
+\begin{theorem}[Exact scalar case]
+\label{thm:scalar}
+Let \(d=1\), \(m\ge1\), and \(n\ge0\). For cumulative sequences
+and real potentials as in Theorem~\ref{thm:matrix}, the exact minimum
+\(\min_i(u_i+M_{ij})\) and one minimizing index can be returned at
+each right arrival in
+\[
+ O((m+n)\log(2m))\ \text{total time and}\ O(m)\ \text{words}.
+\]
+The left input can be stored in \(O(m)\) time and words, deferring
+the envelope and event construction until the first right arrival.
+This gives \(O(m)\) initialization time also when \(n=0\).
+Consequently, for coefficient inputs of length \(n\ge1\) in
+dimension one, all the exact prefix values and one optimal parent
+per prefix for \eqref{eq:dp} can be computed causally in
+\(O(n\log^2(2n))\) total time and \(O(n)\) words, without advance
+knowledge of \(n\).
+\end{theorem}
+
+\subsection{The lower envelope and its arcs}
+
+Absorb the potentials into the left constant terms. The envelope
+construction uses only the positive-curvature left parabolas and
+does not require cumulativity of this family. If there are none,
+skip the construction and use the constant-function rule below.
+Otherwise write the positive-curvature parabolas as
+\[
+ p_i(t)=a_it^2+b_it+c_i,\qquad a_i>0.
+\]
+Write the right functions as
+\(q_j(t)=s_jt^2+d_jt+e_j\), where \(s_j\ge0\) is nondecreasing
+in arrival order. For \(p(t)=\min_i p_i(t)\), the query with
+\(s=s_j\) and \(b=-d_j\) is
+\begin{equation}
+ e_j+\min_t\{p(t)+st^2-bt\}.
+ \label{eq:scalar-query}
+\end{equation}
+We defer the constant left functions until the end of the proof.
+
+Represent \(p\) by its ordered maximal open arcs, each labeled by
+one parabola agreeing with \(p\) there. First sort the coefficient
+triples \((a_i,b_i,c_i)\) lexicographically by merge sort and keep
+one original index for each distinct triple, breaking ties by index.
+This takes \(O(m\log(2m))\) time and \(O(m)\) words. Labels
+appearing only at isolated ties can be omitted. At every such tie
+another label gives the same envelope value. Adding the common
+function \(st^2-bt\) preserves this equality. Join consecutive
+pieces with the same label across isolated ties.
+
+\begin{lemma}[Size and construction of the initial list]
+\label{lem:envelope}
+The arc list has length at most \(2m-1\). It can be constructed in
+\(O(m\log(2m))\) time and \(O(m)\) words. At every switch of arcs
+the left derivative of \(p\) is strictly greater than the right
+derivative. A switch cannot minimize \(p(t)+st^2-bt\).
+\end{lemma}
+
+\begin{proof}
+Two distinct labels \(i,k\) cannot occur in the order \(i,k,i,k\)
+as a subsequence of arcs. At suitable interior points one would
+obtain three changes of sign of \(p_i-p_k\), a nonzero polynomial of
+degree at most two.
+
+For completeness, a sequence on \(m\) labels with no adjacent equal
+labels and no such alternation has length at most \(2m-1\).
+Split it at the occurrences of its first label. Every other label
+lies in just one gap, including the possible final gap. If the first
+label occurs \(a\) times, there are at least \(a-1\) nonempty gaps.
+Applying induction to each nonempty gap yields length at most
+\(a+2(m-1)-(a-1)=2m-1\).
+
+Compute the envelope by dividing the left parabolas into halves.
+Merge two ordered envelopes by sweeping their overlapping intervals.
+On each overlap the difference of the two quadratics is a nonzero
+polynomial of degree at most two. Order its real roots relative to
+the overlap endpoints using the symbolic comparisons below.
+The sign to the right of all roots is the sign of the leading
+coefficient, and crossing a root reverses the sign exactly when
+its multiplicity is odd. This also handles a nonzero constant
+difference. These tests determine the winning label on each open
+piece without evaluating at a midpoint of symbolic endpoints.
+There are at most two roots and a constant number of output pieces
+per overlap. The merge takes linear time in the two list lengths,
+with consecutive equal labels joined.
+At each recursion depth the lengths sum to \(O(m)\), giving the time
+bound. A depth-first implementation releases the two lists after a
+merge and uses linear space.
+
+At a genuine switch from \(i\) to \(k\), the difference \(p_i-p_k\)
+changes from negative to positive at a simple root. Thus
+\(p_i'>p_k'\) at the switch. The common smooth term preserves this
+downward jump in derivative. A local minimum would require the left
+derivative to be nonpositive and the right derivative to be
+nonnegative, which is impossible.
+\end{proof}
+
+An individual label may occur on several distinct arcs. In what
+follows the list elements are arcs, with their own identities.
+
+\subsection{Support at a fixed curvature}
+
+For \(s\ge0\), call an arc \(A\) \emph{supported} at slope \(b\) if
+\eqref{eq:scalar-query} has a minimizer in \(A\), ignoring the additive
+term \(e_j\). Write \(S_A(s)\) for the set of these slopes.
+For an arc of label \(i\), the unconstrained contact and minimum value
+of the tilted parabola are
+\begin{equation}
+ t_i(s,b)=\frac{b-b_i}{2(a_i+s)},\qquad
+ G_i(s,b)=c_i-\frac{(b-b_i)^2}{4(a_i+s)}.
+ \label{eq:G}
+\end{equation}
+A minimum over the lower envelope equals the minimum of the individual
+parabola minima. In particular,
+\begin{equation}
+ S_A(s)=
+ \{b:G_i(s,b)=\min_k G_k(s,b),\ t_i(s,b)\in A\}.
+ \label{eq:support}
+\end{equation}
+
+\begin{lemma}[Ordered support intervals]
+\label{lem:support}
+For each \(s\ge0\), the nonempty \(S_A(s)\) are closed intervals,
+possibly singletons or unbounded intervals, ordered in the initial
+arc order. They cover \(\R\), their interiors are disjoint, and
+consecutive nonempty intervals have a common endpoint. Moreover the
+relation \(b\in S_A(s)\) is closed in finite parameter pairs \((s,b)\)
+with \(s\ge0\).
+\end{lemma}
+
+\begin{proof}
+For an arc \(A\) labeled \(i\), an interior point \(t\in A\) can be a
+minimizer at some slope exactly when
+\begin{equation}
+ p_i(t)+st^2+(p_i'(t)+2st)(x-t)\le p(x)+sx^2
+ \quad\text{for every }x.
+ \label{eq:tangent}
+\end{equation}
+The corresponding slope is \(p_i'(t)+2st\).
+For fixed \(x\), the derivative in \(t\) of the left side is
+\(2(a_i+s)(x-t)\). For \(x\) to the right of \(A\) the condition
+therefore cuts out an initial interval of \(A\), and for \(x\) to
+the left it cuts out a final interval. For \(x\in A\) it holds by
+convexity of the parabola. The intersection is an interval. Its image
+under the strictly increasing slope map is \(S_A(s)\).
+
+For closedness, suppose \((s_\nu,b_\nu)\to(s,b)\) and
+\(b_\nu\in S_A(s_\nu)\). In \eqref{eq:support}, the contacts converge
+to \(t_i(s,b)\) and the minimum equality passes to the limit. The
+limiting contact is a global minimizer in the closure of \(A\).
+It cannot be a switch by Lemma~\ref{lem:envelope}. It belongs to
+\(A\), proving the claimed closedness.
+
+If \(b_1<b_2\) and \(t_1,t_2\) are corresponding global minimizers,
+summing their two optimality inequalities gives
+\((b_2-b_1)(t_2-t_1)\ge0\). Equality \(t_1=t_2\) is impossible
+because every minimizer is interior to a smooth arc and its derivative
+determines a single slope. Thus \(t_1<t_2\).
+A minimizer exists at each slope since the finitely many quadratics
+have positive leading coefficients. It follows that the intervals
+are ordered and cover \(\R\). The order prevents overlap of their
+interiors, and closedness and the absence of gaps give the common
+endpoints.
+\end{proof}
+
+We call an interval of slopes of positive length a support interval
+of positive width. A singleton has zero width. This convention refers
+to a nonempty support interval.
+
+\subsection{Persistence and the curvature threshold}
+
+\begin{lemma}[Uniqueness and persistence]
+\label{lem:persistence}
+If \(b\) is interior to \(S_A(s)\), the global minimizing point is
+unique. If a unique global minimizing point belongs to an open arc
+\(A\), then for all sufficiently small changes of \(s,b\) within the
+parameter domain, every minimizing point remains in \(A\).
+\end{lemma}
+
+\begin{proof}
+Let \(i\) label \(A\) and let \(t=t_i(s,b)\). There is at most one
+minimizer in \(A\) because \(a_i+s>0\). Suppose a second minimizer
+\(t'>t\) exists. For sufficiently small \(\zeta>0\), the slope
+\(b+\zeta\) is still in \(S_A(s)\) and has an arc minimizer
+\[
+ t+\frac{\zeta}{2(a_i+s)}<t'.
+\]
+This contradicts the ordering of all minimizers at different slopes
+in Lemma~\ref{lem:support}. For \(t'<t\), decrease the slope instead.
+
+For the persistence assertion, all the finitely many \(G_i,t_i\)
+in \eqref{eq:G} are continuous. Every label attaining the current
+minimum has contact equal to the unique minimizing point. All other
+labels have a positive value gap from the minimum. For sufficiently
+small changes of the parameters, only the former labels can minimize,
+and their contacts remain in the open arc \(A\).
+\end{proof}
+
+\begin{lemma}[Thresholds of the arcs]
+\label{lem:threshold}
+Each bounded arc \(A\) has a finite \(\sigma_A\ge0\) such that its
+set of supporting curvatures is \([\sigma_A,\infty)\). It has positive
+support width for \(s>\sigma_A\). If \(\sigma_A>0\), its width at
+\(\sigma_A\) is zero. At threshold zero either zero or positive width
+is possible. Each unbounded end arc has positive width at all
+curvatures \(s\ge0\).
+\end{lemma}
+
+\begin{proof}
+If \(t\in A\) minimizes at \((s,b)\), change the parameters to
+\((s+\Delta,b+2\Delta t)\), where \(\Delta>0\). Up to a constant the
+objective gains \(\Delta(x-t)^2\). Thus \(t\) is the unique new
+minimizer. Lemma~\ref{lem:persistence} gives an open interval of
+supporting slopes at the increased curvature.
+
+Every arc is supported at sufficiently large curvature. Fix an
+interior point \(t\) of an arc of label \(i\). At \(x\) in the arc
+the tangent inequality already holds at \(s=0\). Outside the arc the
+amount by which it can fail, divided by \((x-t)^2\), is bounded above.
+Indeed, \(t\) has positive distance to the exterior and \(p\) is a
+finite piecewise quadratic on the two tails and on compact intervals.
+Taking \(s\) at least this upper bound makes \eqref{eq:tangent} hold
+everywhere. The previous paragraph then gives positive width at
+larger curvatures.
+
+For a bounded arc take a convergent sequence of supporting curvatures.
+The associated contacts have a convergent subsequence in its compact
+closure. Their slopes \(2(a_i+s)t+b_i\) stay bounded and converge
+along this subsequence. Closedness from Lemma~\ref{lem:support}
+shows the limiting curvature is supported. This proves the closed
+threshold interval. If a positive threshold had positive width,
+choose a slope interior to its support interval. Both conclusions of
+Lemma~\ref{lem:persistence} would give support at slightly smaller
+curvature, a contradiction.
+
+Finally, at fixed \(s\), all the individual contacts \(t_i(s,b)\)
+tend to \(+\infty\) as \(b\) tends to \(+\infty\), and to
+\(-\infty\) as \(b\) tends to \(-\infty\). With finitely many labels,
+global minimizers are eventually in the corresponding end arc.
+These arcs therefore have positive width for every \(s\).
+\end{proof}
+
+In a sweep of decreasing curvature, an arc can disappear only once.
+We next determine the disappearance curvatures from adjacent arcs,
+without computing a large initial curvature.
+
+\subsection{Boundary branches and triple contacts}
+
+Consecutive supported arcs of labels \(i,k\) meet at a slope satisfying
+\(G_i(s,b)=G_k(s,b)\) with \(t_i(s,b)<t_k(s,b)\). They cannot have
+the same label, since a positive-curvature parabola has just one
+minimizing contact at a given slope. Denote the root selected by this
+contact order by \(b_{ik}(s)\).
+
+\begin{lemma}[Continuation and boundary speed]
+\label{lem:speed}
+If an ordered boundary between \(i,k\) exists at some curvature, its
+selected root extends continuously and differentiably to all
+\(s\ge0\), with the same strict contact order. Along the branch,
+\begin{equation}
+ b_{ik}'(s)=t_i(s,b_{ik}(s))+t_k(s,b_{ik}(s)).
+ \label{eq:velocity}
+\end{equation}
+For two such consecutive boundary branches of three arcs \(i,k,l\),
+the signed difference
+\[
+ w(s)=b_{kl}(s)-b_{ik}(s)
+\]
+has at most one zero on \(s\ge0\). At a zero its derivative is
+strictly positive.
+\end{lemma}
+
+\begin{proof}
+Clear denominators in \(G_i-G_k=0\) by multiplication by
+\(4(a_i+s)(a_k+s)\). When \(a_i\ne a_k\), the resulting quadratic
+in \(b\) has discriminant
+\[
+ \Delta_{ik}(s)=4(a_i+s)(a_k+s)
+ \bigl((b_i-b_k)^2-4(a_i-a_k)(c_i-c_k)\bigr).
+\]
+At an ordered boundary the derivative of \(G_i-G_k\) with respect
+to \(b\) is \(t_k-t_i>0\), so the root is simple and the discriminant
+is positive. The displayed formula makes it positive at every
+\(s\ge0\). The root with positive derivative is unique and continues
+with this sign. When \(a_i=a_k\), the equation is linear in \(b\)
+for distinct linear coefficients. Equal linear coefficients as well
+would preclude a boundary of distinct contacts. This proves the
+continuation assertion.
+
+Along the branch,
+\(\partial_s G_i=t_i^2\) and \(\partial_bG_i=-t_i\).
+Implicit differentiation and \(t_i\ne t_k\) give
+\eqref{eq:velocity}. At a zero of \(w\) the common slope has
+\(t_i<t_k<t_l\), and hence
+\begin{equation}
+ w'(s)=t_l-t_i>0.
+ \label{eq:width-velocity}
+\end{equation}
+Every positive zero is a simple crossing from negative to positive
+as \(s\) increases. At a zero at \(s=0\), the difference is positive
+immediately to the right. Two zeros would require a transition from positive
+to negative between them, which by continuity would entail another
+zero without this crossing property. Thus there is at most one.
+If the outer arcs have the same label, the required contact order
+is impossible and no zero exists.
+\end{proof}
+
+The signed difference \(w\) describes the actual support width while
+the three arcs are consecutive and supported. Outside that range the
+continued branches are only algebraic functions.
+
+\begin{lemma}[Computing a candidate event]
+\label{lem:triple}
+For any three consecutive arcs with the ordered boundary branches
+of Lemma~\ref{lem:speed}, a zero of their middle width can be found
+or ruled out by a constant number of arithmetic operations and
+comparisons involving roots of at most quadratic equations.
+\end{lemma}
+
+\begin{proof}
+Introduce a common minimum value \(v\) and write the contact equation
+for each of the three labels as
+\begin{equation}
+ 4(a_i+s)(c_i-v)-(b-b_i)^2=0.
+ \label{eq:contact}
+\end{equation}
+Subtracting one equation from each of the other two eliminates the
+common \(sv\) and \(b^2\) terms. The differences give two affine
+plane equations in \((s,b,v)\).
+
+At any solution with the required distinct contact order the three
+normals of the original equations are
+\[
+ 4(a_i+s)(t_i^2,-t_i,-1)
+\]
+and the corresponding vectors for the other two labels. These are
+linearly independent by the Vandermonde determinant for the three
+distinct contacts. Thus, at a valid solution, the two plane normals
+have rank two. Their intersection is a line, and the remaining
+equation on that line has nonzero derivative at the solution.
+In particular it cannot vanish identically there.
+
+If the plane system has no such line, or the remaining equation
+vanishes identically, there is no valid solution. Otherwise
+parameterize the line and solve the remaining equation, of degree at
+most two. Test the real roots for \(s\ge0\) and
+\(t_i<t_k<t_l\). The order selects the two prescribed boundary
+branches. Lemma~\ref{lem:speed} shows that at most one valid curvature
+is found.
+\end{proof}
+
+\subsection{Constructing the disappearance history}
+
+Use the full lower-envelope arc list as the initial list at large
+curvature. Lemma~\ref{lem:threshold} ensures that there is a range
+of sufficiently large curvatures where all its arcs have positive
+width. For every consecutive triple, compute its candidate event by
+Lemma~\ref{lem:triple} and insert any candidate into a maximum priority
+queue keyed by curvature. A queue record specifies the middle arc and
+its two neighbors. A record is obsolete when this is no longer a
+consecutive triple of the current list.
+
+Process the greatest nonobsolete candidate, remove its middle arc,
+record its identity and removal curvature, and recompute the affected
+triples. At equal curvatures continue removing zero-width arcs one
+at a time. The next lemma establishes that the algebraic candidates
+give the correct history, including candidates formed by new
+adjacencies.
+
+\begin{lemma}[Validity of the decreasing sweep]
+\label{lem:sweep}
+The sweep removes exactly the arcs that lose positive support width
+as curvature decreases to zero, at their correct curvatures. Immediately
+after processing an event of curvature \(s_0\), no newly formed
+candidate has curvature greater than \(s_0\).
+\end{lemma}
+
+\begin{proof}
+Consider a decreasing range in which the current list consists of
+all the positive-width arcs. If an arc first loses positive width
+at the lower end \(s_*\) of this range, it is still supported there
+by Lemma~\ref{lem:threshold}. Every arc supported at \(s_*\) has
+positive width just above \(s_*\). Hence the list including zero-width
+arcs at \(s_*\) is exactly the list immediately above. By
+Lemma~\ref{lem:support} its consecutive intervals share their
+endpoints. An arc with zero width at \(s_*\) has coincident left
+and right boundaries and therefore supplies a valid triple candidate.
+Both end arcs persist.
+
+On the open range of positive widths just traversed there can be no
+candidate zero of a current middle width, because both boundary
+branches there give the actual adjacent boundary slopes. Initially
+this holds all the way up to sufficiently large curvature. Thus the
+largest applicable candidate is the next true loss of width, provided
+new adjacencies do not introduce candidates in a range already passed.
+
+To verify this proviso, remove one zero-width arc at curvature \(s_0\).
+Its two neighbors have contacts at the same boundary slope at \(s_0\).
+The contacts are ordered and distinct, so the new neighboring pair
+has the ordered branch through precisely this slope. In particular
+its labels are distinct. The signed width of every new triple
+satisfies \(w(s_0)\ge0\). By Lemma~\ref{lem:speed}, any zero at
+\(s_1>s_0\) would be the unique negative-to-positive crossing and
+would require \(w(s_0)<0\). This rules out such a candidate.
+
+When several consecutive arcs have zero width at the same \(s_0\),
+their shared endpoints are one common slope. A removal replaces two
+boundaries at that slope by a single boundary at the same slope.
+All remaining widths at \(s_0\) stay unchanged, including the zero
+widths. The queue therefore continues to identify the remaining
+removals at this curvature. After all of them, positive widths
+persist for a sufficiently small decrease by
+Lemma~\ref{lem:persistence} and finiteness of the list. Arcs removed
+at positive thresholds are unsupported below those thresholds by
+Lemma~\ref{lem:threshold}. This proves the induction for the next
+range of the sweep.
+
+At \(s_0=0\), a zero-width arc can also be removed, because an
+adjacent arc attains the same minimum at its only supporting slope.
+The remaining list gives a minimizer at every slope at zero.
+If the queue has no valid candidate before reaching zero, the same
+first-loss argument shows that no further removal is necessary.
+\end{proof}
+
+The list is doubly linked. After a deletion only a constant number of
+middle arcs need new candidate records. Obsolete records can be
+discarded on extraction by testing the stored arc identities and
+adjacencies. There are \(O(m)\) initial arcs and \(O(m)\) records
+over the whole sweep. A binary heap stores the records in linear
+space, with a logarithmic number of comparisons per insertion or
+extraction by moving along a root-to-leaf path. The total work for
+the history is \(O(m\log(2m))\). For the heap, the envelope merges,
+and the balanced tree below, integer halves can be tabulated for
+all needed indices up to \(O(m)\) in \(O(m)\) time and words.
+Starting with \(H(0)=H(1)=0\), use \(H(l+2)=H(l)+1\).
+
+\subsection{Queries in increasing curvature}
+
+Start with the final list from the decreasing sweep. For each arrival
+with curvature \(s_j\), replay removals in reverse order for all
+recorded curvatures strictly smaller than \(s_j\) that have not yet
+been replayed. Insertions at equal recorded curvature can be delayed
+until a query with strictly greater curvature. At equality the omitted
+arcs have zero width, and their neighbors supply a minimizing contact
+at every affected slope. Lemma~\ref{lem:sweep} proves that the
+resulting list suffices for all queries, including repeated curvatures.
+
+Partial persistence permits searches in earlier versions of an
+ordered tree \cite[Section~4.1]{DSST}. Here the nondecreasing
+query curvatures permit the entire replay in a single mutable tree.
+
+Maintain a fixed balanced binary tree of the original ordered arcs,
+with a flag for each active leaf. Each internal node stores the first
+and last active leaf in its subtree, or an indication that it is empty.
+An insertion changes a single path. To search for \(b=-d_j\), descend
+the tree. If one child has no active arc, take the other. Otherwise
+compare \(b\) with the boundary \(b_{ik}(s_j)\) between the last active
+arc of the left child and the first active arc of the right child.
+The ordered support intervals of Lemma~\ref{lem:support} justify this
+decision, with either child allowed at equality. The search maintains
+the existence of a minimizing arc in the current subtree.
+
+For \(a_i\ne a_k\) the branch with
+\(\partial_b(G_i-G_k)>0\) is explicitly
+\[
+ b_{ik}(s)=
+ \frac{(a_i+s)b_k-(a_k+s)b_i+\tfrac12\sqrt{\Delta_{ik}(s)}}
+      {a_i-a_k}.
+\]
+Indeed, the derivative of the cleared quadratic at this root is
+\(\sqrt{\Delta_{ik}(s)}>0\), and the clearing factor is positive.
+For \(a_i=a_k\) use the unique root of the linear equation from
+Lemma~\ref{lem:speed}.
+
+For a returned label \(i\), the exact contact and cost are
+\[
+ t_*=-\frac{b_i+d_j}{2(a_i+s_j)},\qquad
+ c_i+e_j-\frac{(b_i+d_j)^2}{4(a_i+s_j)}.
+\]
+If the original left quadratic has zero curvature, its nonnegativity
+before adding the potential implies it is constant. Keep only the
+smallest such modified constant and add the exact minimum of the
+right function to it. Compare this answer with the positive-curvature
+search, using just the constant candidate if there are no other
+labels. A nonnegative right quadratic of zero curvature is also
+constant. This handles all zero-curvature cases in the stated
+hypotheses.
+
+Every contact boundary at a query is a root of a quadratic or linear
+equation with coefficients obtained directly from the original labels
+and the query. Every event key is obtained from three original labels
+by Lemma~\ref{lem:triple}. No previously computed event root enters
+the coefficients of a new event equation. The initial envelope
+endpoints also come directly from pairs of original quadratics.
+For clarity, a quadratic root may be stored in the form
+\(x+y\sqrt{z}\), \(z\ge0\), using a constant number of real words.
+To determine its sign, compare the signs of the two terms first and,
+when they oppose, compare their squares. For two such roots, subtract
+them and first determine the sign of the part with just one radical.
+When comparison with the remaining radical requires squaring, the
+result again involves at most one radical. In the contact-order
+tests of Lemma~\ref{lem:triple}, clearing positive denominators
+in \(t_i<t_k\) cancels the two \(bs\) terms and leaves
+\[
+ (a_k-a_i)b+(b_k-b_i)s+a_i b_k-a_k b_i<0.
+\]
+This expression is affine in the parameter of the intersection
+line, as is the corresponding test for \(t_k<t_l\).
+Thus these comparisons take a bounded number of real arithmetic
+operations and sign tests. The degree of the represented roots does
+not grow with the number of events.
+
+The queries and restorations now take \(O((m+n)\log(2m))\) time
+including construction, with \(O(m)\) words. Using this exact search
+in the dyadic schedule of Section~\ref{sec:cross}, with potentials
+\(F_i+\lambda\), costs \(O(n\log(2L))\) at dyadic scale \(L\).
+The sum is \(O(n\log^2(2n))\) and the disjointness argument gives
+linear space. All minima used for the parents are exact. This proves
+Theorem~\ref{thm:scalar}.
+
+\paragraph{Relation to the cone envelope.}
+For the positive-curvature labels, the connection to the disc
+diagrams in Section~1.4 can be seen directly from \eqref{eq:G}.
+For a trial minimum value \(v\), define
+\[
+ \begin{aligned}
+ U&=(4s-v)/2, & X&=(4s+v)/2,\\
+ \rho_i&=(-4a_i-c_i)/2, & X_i&=(-4a_i+c_i)/2.
+ \end{aligned}
+\]
+Then
+\[
+ (U-\rho_i)^2-(X-X_i)^2-(b-b_i)^2
+ =4(s+a_i)(G_i(s,b)-v).
+\]
+Since \(s+a_i>0\) and \(v\le G_i(s,b)\) implies \(v\le c_i\)
+and \(U>\rho_i\), we obtain the equivalence
+\[
+ v\le\min_i G_i(s,b)
+ \quad\Longleftrightarrow\quad
+ U\ge\max_i\{\rho_i+\norm{(X,b)-(X_i,b_i)}\}.
+\]
+At \(v=\min_iG_i(s,b)\) equality holds on the right, and the
+maximizing labels are precisely the minimizing labels on the left.
+A common shift of all \(\rho_i\) makes them positive disc radii
+without changing the maximizing labels at a given \((X,b)\).
+
+The planar coordinate \(X\) depends on the unknown value \(v\).
+The relevant map from the unshifted envelope to the query plane is
+\[
+ (U,X,b)\longmapsto ((U+X)/4,b).
+\]
+On the part with \(U+X\ge0\), its inverse is given by the displayed
+formulas for \(U,X\) with \(v=\min_iG_i(s,b)\). This inverse is
+continuous because the finite minimum is continuous. Thus the
+projection preserves the minimizing labels, including ties.
+The sweep above implements the search in the \((s,b)\) coordinates.
+
+\subsection{A simultaneous contact}
+
+This example illustrates the envelope sweep for a general family
+of left parabolas. Consider
+\[
+ p_i(t)=(t-i)^2-\tfrac12t^2+4,\qquad i\in\{-2,-1,0,1,2\}.
+\]
+Here \(p_{i+1}(t)-p_i(t)=-2t+2i+1\). In fact the difference of
+any two distinct members is nonconstant affine, even after
+individual constant shifts. No ordering makes this family
+cumulative. The envelope argument applies because it does not
+use left-side cumulativity.
+Their leading coefficients are \(1/2\) and their minimum values
+are \(4-i^2\ge0\). At \(s=1/2\), slope zero, the five points \(t=i\)
+all attain the value \(4\). The ordered adjacent boundary branches
+are
+\[
+ b_{i,i+1}(s)=(s-\tfrac12)(2i+1).
+\]
+For \(s\ge1/2\) each of the three interior arcs has support width
+\(2(s-1/2)\). They all reach zero width at \(1/2\).
+Any order of the three removals leaves the new boundaries at slope
+zero. Below \(1/2\) the same formula for the difference of continued
+branches is negative, and the three interior arcs have empty support
+sets. This illustrates the distinction between a signed boundary
+difference and an actual support width.
+
+\section{Bounds for additive representations}
+\label{sec:bounds}
+
+We give several bounds to delineate what the matrix construction
+achieves. They concern a particular form of representation. A
+rectangle \(I\times J\) admits an \emph{additive approximation} at
+precision \(\eps\) if real numbers \(a_i,b_j\) exist with
+\[
+ M_{ij}\le a_i+b_j\le(1+\eps)M_{ij}\qquad(i\in I,\ j\in J).
+\]
+A product partition consists of one partition of the rows and one
+of the columns, with an additive approximation on every product of
+blocks. Different products may use different row and column terms.
+The blocks in the lower bounds can be arbitrary nonempty index sets.
+
+An elementary consequence of additivity on a rectangle is
+\begin{equation}
+ \whM_{11}+\whM_{00}=\whM_{10}+\whM_{01}
+ \label{eq:additive-identity}
+\end{equation}
+for every choice of four corners. Comparing actual and approximate
+entries in this equality will yield the lower bounds.
+
+\subsection{The ordinary Hessian condition}
+
+\begin{proposition}
+\label{prop:ordinary-sharp}
+Among rectangles satisfying \eqref{eq:ordinary}, the worst-case
+minimum possible value of the larger of the two block counts in a
+product partition is \(\Theta_d(\eps^{-1})\) as \(\eps\) decreases
+to zero.
+\end{proposition}
+
+\begin{proof}
+For the upper bound, use the notation of Lemma~\ref{lem:four}, with
+\(M_{11}\) the largest of the four costs. Equations
+\eqref{eq:cost-lower}, \eqref{eq:move-trace}, and
+\eqref{eq:center-bound} give
+\[
+ \norm{d_r}\le\sqrt{2pM_{11}},\qquad
+ \norm{d_s}\le\sqrt{2qM_{11}},\qquad
+ Z\le8\sqrt{2M_{11}}.
+\]
+For example, the last bound uses
+\(Z\le8(\sqrt{\alpha_1}+\sqrt{\beta_1})\).
+If \(p,q\le1\), substitution into \eqref{eq:basic-product} gives
+\begin{equation}
+ |\cD M|\le648\sqrt{pq}\,M_{11}.
+ \label{eq:ordinary-crude}
+\end{equation}
+Partition each axis by the nondecreasing trace decrease from its
+first index, using bins of width \(\eps/2000\). The total trace
+decrease is at most \(2r\) on each axis. Thus there are
+\(O_d(1/\eps)\) blocks per axis. With \(i_0,j_0\) the first indices
+of a product, put
+\[
+ A_{ij}=M_{i,j_0}+M_{i_0,j}-M_{i_0,j_0}.
+\]
+By \eqref{eq:ordinary-crude},
+\(\lvert A_{ij}-M_{ij}\rvert\le(\eps/3)M_{ij}\).
+Dividing \(A_{ij}\) by \(1-\eps/3\) gives the desired one-sided
+approximation, since
+\((1+\eps/3)/(1-\eps/3)\le1+\eps\) for \(0<\eps<1\).
+The case \(r=0\) is already additive.
+
+For the lower bound work in dimension one. For a positive integer
+\(s\), and \(0\le i\le s\), define
+\begin{equation}
+ P_i=2-\frac{i}{2s},\qquad r_i=2^i-1,\qquad
+ \alpha_i=\frac{s(4^i-1)}3,\qquad
+ G_i(x)=\alpha_i+\frac{(x-r_i)^2}{2P_i}.
+ \label{eq:fast-centers}
+\end{equation}
+For any two such states with \(P_u>P_v>0\), completing the square
+in their difference gives
+\begin{equation}
+ \min_x(G_v(x)-G_u(x))
+ =\alpha_v-\alpha_u-\frac{(r_v-r_u)^2}{2(P_u-P_v)}.
+ \label{eq:one-difference}
+\end{equation}
+For consecutive indices of \eqref{eq:fast-centers},
+\[
+ (r_i-r_{i-1})^2
+ =4^{i-1}=2(P_{i-1}-P_i)(\alpha_i-\alpha_{i-1}).
+\]
+The increments are convex quadratics with minimum zero. Put
+\[
+ f_i(x)=G_i(x)+x^2/20,\qquad
+ h_j(x)=G_j(x)-x^2/20.
+\]
+Both initial functions are nonnegative, and the increments remain
+the ones just checked. The endpoint Hessians are
+\[
+ a=\tfrac35,\quad b=\tfrac25,\qquad
+ A=\tfrac{23}{30},\quad B=\tfrac{17}{30}.
+\]
+Here \(\Psi(A,b)=11/35\) and \(\Psi(a,B)=1/35\), so all pairs even
+lie in the single ordinary trace band \([0,1/2)\).
+
+The costs are
+\[
+ M_{ij}=\alpha_i+\alpha_j+K_{ij},\qquad
+ K_{ij}=\frac{(r_i-r_j)^2}{2(P_i+P_j)}.
+\]
+For any \(k',l<i\), using \(3/2\le P_i\le2\) gives
+\[
+ K_{il},K_{k'i}\ge\frac{4^{i-1}}8,\qquad
+ K_{k'l}\le\frac{4^{i-1}}6,\qquad K_{ii}=0.
+\]
+The additive terms cancel, so
+\begin{equation}
+ M_{il}+M_{k'i}-M_{ii}-M_{k'l}\ge\frac{4^{i-1}}{12}.
+ \label{eq:ordinary-gap}
+\end{equation}
+Also,
+\[
+ M_{ii}+M_{k'l}
+ \le\left(\frac{10s}{3}+\frac16\right)4^{i-1}
+ \le\frac72s4^{i-1}.
+\]
+If these four entries were in one product block,
+\eqref{eq:additive-identity} and the one-sided bounds would imply
+\[
+ M_{il}+M_{k'i}\le(1+\eps)(M_{ii}+M_{k'l}).
+\]
+By \eqref{eq:ordinary-gap} this requires \(\eps\ge1/(42s)\).
+
+For sufficiently small \(\eps\) choose
+\(s=\lfloor1/(64\eps)\rfloor\). The requirement fails. Therefore
+each \(i\ge1\) is the smallest index of its row block or of its
+column block. Index zero is the smallest of both its blocks.
+The two block counts \(k_L,k_R\) satisfy \(k_L+k_R\ge s+2\).
+This gives the lower bound in dimension one and hence in every
+positive dimension by adding unused coordinates.
+\end{proof}
+
+The example also illustrates the role of the variation majorant.
+Use the states \eqref{eq:fast-centers} on the right with
+\(T=\tau=0\), as when the left axis consists of its reference state.
+For \(j\ge1\),
+\[
+ g_j=\frac{r_j^2}{\alpha_j}
+     =\frac3s\frac{2^j-1}{2^j+1}.
+\]
+The first positive increment has \(q(0,1)=1/(2s)\) and
+\(g_1=2q(0,1)\). Over the entire sequence,
+\[
+ \sum_{j=1}^s H(j-1,j)
+ \le\omega(0,s)=\frac92-2g_s\le\frac92.
+\]
+The center and the minimum value both grow exponentially in the
+index, despite this bounded total.
+
+\subsection{The enlarged condition}
+
+\begin{proposition}
+\label{prop:enlarged-sharp}
+Among rectangles satisfying \eqref{eq:enlarged}, the worst-case
+minimum possible value of the larger block count in an additive
+product partition is \(\Theta_d(\eps^{-1/2})\).
+\end{proposition}
+
+\begin{proof}
+Proposition~\ref{prop:local} proves the upper bound. For the lower
+bound take increasing finite sequences of \(D,E\) in
+\[
+ \frac32\le D\le\frac74,\qquad 1\le E\le\frac54,
+\]
+and the scalar functions
+\[
+ f_D(x)=\frac D2x^2,\qquad
+ h_E(x)=\frac E2(x-1)^2.
+\]
+Then
+\begin{equation}
+ M(D,E)=\frac{DE}{2(D+E)}.
+ \label{eq:harmonic}
+\end{equation}
+The ordinary signed trace is
+\((D-E)/(D+E)\in[1/11,3/11]\).
+The enlarged matrices are the positive multiples of the squares of
+two independent linear forms on the two-dimensional enlarged space.
+In coordinates given by these forms their sum is diagonal with
+entries \(D,E\), and the two trace contributions are one each.
+Thus the enlarged signed trace is zero and the entire rectangle
+satisfies \eqref{eq:enlarged}.
+
+Use equally spaced samples of \(D\) in \([3/2,7/4]\) and of \(E\)
+in \([6/5,5/4]\), including the endpoints of these intervals. Add
+\(E=1\) as a separate first right index. Let each equally spaced
+sample set have \(N\ge2/\eps\) elements. On the parameter rectangle,
+\begin{equation}
+ \frac{\partial^2 M}{\partial D\,\partial E}
+ =\frac{DE}{(D+E)^3}\ge\frac1{18},
+ \qquad M(D,E)\le\frac{D+E}{8}\le\frac38.
+ \label{eq:harmonic-derivative}
+\end{equation}
+Let \(k_L,k_R\) be the original row and column block counts.
+For the width argument intersect each block with the equally
+spaced sample set on its axis and ignore empty intersections.
+In particular, a block consisting only of \(E=1\) contributes
+no sample width. Take any two nonempty resulting sets, one on
+each axis, and write \(a',b'\) for their respective parameter
+widths. The four extremal corners belong to the original product
+even for nonconsecutive blocks. Integrating the mixed derivative shows that
+their mixed difference is at least \(a'b'/18\). Additivity and
+\eqref{eq:one-sided} imply
+\[
+ \cD M\le\eps(M_{10}+M_{01})\le\frac34\eps.
+\]
+Every such product therefore satisfies
+\begin{equation}
+ a'b'\le\frac{27}{2}\eps.
+ \label{eq:product-width}
+\end{equation}
+
+If either original block count exceeds \(N/2\), then
+\(k_Lk_R>N/2\ge1/\eps\). Otherwise the \(N\) equally spaced
+row samples are distributed among at most \(k_L\) nonempty
+intersections. Some row block contains at least \(N/k_L\) samples
+and has width at least
+\[
+ \frac{1}{4}\frac{N/k_L-1}{N-1}\ge\frac1{8k_L}.
+\]
+Some column block has width at least \(1/(40k_R)\), by the same
+calculation on the interval of length \(1/20\).
+The product of these two blocks is present in a product partition.
+Apply \eqref{eq:product-width} to get
+\[
+ k_Lk_R\ge\frac1{4320\eps}.
+\]
+Thus \(\max\{k_L,k_R\}\ge(4320\eps)^{-1/2}\).
+Adding unused coordinates extends the construction to every
+\(d\ge1\), proving the assertion.
+\end{proof}
+
+The same example has a separated range of minimum values in the
+normalization of Section~\ref{sec:trace}. At the reference
+\(D=3/2,E=1\) the minimizing point is \(2/5\) and the reference
+Hessian sum is \(5/2\). Evaluating the left increments at the
+reference minimizer gives \(\max\alpha_i\le1/50\).
+For the later right samples, completing the square in the right
+increment plus the split reference form gives
+\[
+ \beta(E)=
+ \frac12\frac{(5/4)(E-1)}{5/4+E-1}\left(\frac35\right)^2
+ \ge\frac9{290}>\frac3{100}.
+\]
+Thus the lower bound on the sampled subrectangle also holds under
+the separated hypothesis with \(\tau=0\).
+
+\subsection{Why the right coordinate includes the center norm}
+
+Here is a limitation of one possible simplification of
+\eqref{eq:H}. It concerns the specific expression obtained by
+deleting \(\norm{s_v}^2\), and does not exclude other choices of
+variation coordinates.
+
+For \(0<t\le1/100\), consider one-dimensional split states in the
+notation of \eqref{eq:centers}. Take the left states
+\[
+ (\alpha,r,P)=(0,0,2),\quad(0,0,2-t)
+\]
+and the right states
+\[
+ (\beta,s,Q)=(0,0,2),\quad(1,1,3/2),\quad
+               (2,1+\sqrt{2t},3/2-t).
+\]
+With \(\cF_i,\cH_j\) the corresponding quadratics put
+\[
+ f_i(x)=\cF_i(x)+x^2/20,\qquad
+ h_j(x)=\cH_j(x)-x^2/20+t.
+\]
+The initial functions are nonnegative. Equation~\eqref{eq:one-difference}
+shows that both sequences have nonnegative convex increments.
+The reference Hessians are \(a=3/5,b=2/5\), and \(M_c=t\).
+
+We check that the enlarged condition also holds here. For a pair
+of positive minimum \(M\), translating its minimizer \(z_*\) to
+zero makes the enlarged sum block diagonal with the ordinary Hessian
+sum and \(2M\). Congruence invariance of the trace therefore gives
+\[
+ \Psi(\widetilde D,\widetilde E)
+ =\Psi(D,E)+\frac{f(z_*)-h(z_*)}{M}.
+\]
+In this example \(A=1/(2-t)+1/10\) and
+\(B=1/(3/2-t)-1/10\). Directly,
+\(\Psi(a,B)>0\) and \(\Psi(A,b)<1/4\).
+The ratio in the last display is at least \(-1\) everywhere and
+equals \(-1\) at the corner \((A,b)\), where the left cost vanishes
+at the minimizing point. Monotonicity of \(\Xi\) thus places all
+entries in \((-1,-1/2)\).
+
+For the left increment and the last right increment, set \(R=7/2\).
+The interaction term of \eqref{eq:decomposition} gives
+\begin{align*}
+ \cD M
+ &=\frac t2
+ \left(
+  \frac{(1+\sqrt{2t})^2}{(R-2t)(R-t)}
+  -\frac1{R(R-t)}
+ \right)\\
+ &=\frac{\sqrt2}{R^2}t^{3/2}+O(t^2).
+\end{align*}
+With \(T=\tau=7t\), omitting the center norm would give the right
+weight
+\[
+ H^\circ=q+\frac{T(\gamma_v-\gamma_u)}{\gamma_v^2}
+          =t+\frac{7t}{(2+7t)^2}=O(t).
+\]
+The left weight is \(\ell=t\) and \(\gamma_v=2+7t\). Hence
+\(\gamma_v\ell H^\circ=O(t^2)\), which cannot bound the mixed
+difference up to any fixed constant as \(t\) decreases to zero.
+
+\subsection{The cost of covering a full matrix}
+
+A single product partition of a whole matrix need not have block
+counts bounded in terms of \(\eps,d\). Even a more general cover
+by additive rectangles has a size constraint if its size is measured
+by the sum of the side lengths. For such a cover \(\mathcal R\)
+of an \(s\)-by-\(s\) matrix define
+\[
+ \mathcal S(\mathcal R)=
+ \sum_{I\times J\in\mathcal R}(|I|+|J|).
+\]
+Allow overlaps and arbitrary nonempty sets of indices. We permit
+different additive approximations on different covering rectangles,
+even when they overlap.
+
+\begin{proposition}[Worst-case side-length sum]
+\label{prop:cover}
+For fixed \(d\ge1\) and \(0<\eps<1\), the worst-case minimum of
+\(\mathcal S(\mathcal R)\) over covers by additive approximations
+of cumulative quadratic cost matrices of size \(s\)-by-\(s\) is
+\[
+ \Theta_{d,\eps}(s\log(2s)).
+\]
+There are also such matrices for which every single additive product
+partition satisfies \(k_L+k_R\ge s+1\).
+\end{proposition}
+
+\begin{proof}
+For the upper bound use the construction of
+Section~\ref{sec:implementation}. For an activity rectangle \(I\times J\)
+with \(b_L,b_R\) occupied left and right blocks, the sum of the side
+lengths of its products is
+\[
+ b_R|I|+b_L|J|=O_{d,\eps}(|I|+|J|).
+\]
+The sums in \eqref{eq:charges} have order at most
+\(O_d(s\log(2s))\). Direct evaluations can be covered by singleton
+products. At fixed precision there are \(O_{d,\eps}(s)\) such
+entries, including when the entire matrix is small enough for direct
+evaluation. This proves the upper bound.
+
+For the lower bound take, in dimension one,
+\begin{equation}
+ f_i(x)=8^ix^2,\qquad h_j(x)=8^j(x-1)^2,\qquad
+ M_{ij}=\frac{8^i8^j}{8^i+8^j},
+ \quad 1\le i,j\le s.
+ \label{eq:scale-matrix}
+\end{equation}
+The functions and their increments are nonnegative convex
+quadratics. Suppose \(I\times J\) admits an additive approximation.
+Write
+\[
+ a=\min I,\quad A=\max I,\quad b=\min J,\quad B=\max J,\qquad
+ L=\max(a,b),\quad H=\min(A,B).
+\]
+We claim that
+\begin{equation}
+ |[a,A]\cap[b,B]\cap\Z|\le1.
+ \label{eq:hull-overlap}
+\end{equation}
+Otherwise \(H\ge L+1\), and from \eqref{eq:scale-matrix},
+\[
+ M_{AB}\ge8^H/2\ge4\cdot8^L,\qquad
+ M_{Ab}+M_{aB}\le 8^b+8^a\le2\cdot8^L.
+\]
+The four corners in question belong to the product of the original
+index sets. Equation~\eqref{eq:additive-identity} gives
+\[
+ M_{AB}+M_{ab}\le(1+\eps)(M_{Ab}+M_{aB})<4\cdot8^L,
+\]
+a contradiction. This proves \eqref{eq:hull-overlap} even for sets
+with gaps.
+
+For a single product partition, if an index \(i\ge2\) were neither
+the smallest row index of its block nor the smallest column index
+of its block, the integer hulls of those blocks would both contain
+\(i-1,i\). This violates \eqref{eq:hull-overlap}. Counting block
+minima, with \(1\) counted on both axes, yields \(k_L+k_R\ge s+1\).
+
+For a cover, regard rows and columns as the two vertex classes of
+a complete bipartite graph. Each allowed rectangle is a complete
+bipartite subgraph of cost \(|I|+|J|\). A nonnegative weighting
+of the edges whose weight on each such subgraph is at most its cost
+gives a lower bound on the cost of any cover. Use the weights
+\[
+ w_{ij}=\frac1{1+|i-j|}.
+\]
+We show that each permissible rectangle contains total weight at most
+\(|I|+|J|-1\). This follows directly when either set is a singleton.
+When both have at least two elements, \eqref{eq:hull-overlap} implies
+that their integer hulls are separated or touch at a single endpoint.
+Exchange their roles if necessary so that the row range is to the
+left. Order \(I\) as \(i_0,i_1,\ldots\) decreasingly and \(J\) as
+\(j_0,j_1,\ldots\) increasingly. Then \(j_v-i_u\ge u+v\), so
+\begin{align*}
+ \sum_{i\in I,j\in J}w_{ij}
+ &\le\sum_{u=0}^{|I|-1}\sum_{v=0}^{|J|-1}\frac1{1+u+v}\\
+ &\le |I|+|J|-1.
+\end{align*}
+The last inequality counts at most \(t+1\) pairs with \(u+v=t\)
+for each \(0\le t\le |I|+|J|-2\).
+
+The whole matrix has total weight
+\[
+ s+2\sum_{t=1}^{s-1}\frac{s-t}{1+t}
+ =\Omega(s\log(2s)),
+\]
+as is seen by restricting to \(t\le s/2\). Every cover must account
+for at least this weight, even with overlaps. This proves the lower
+bound. As before, unused coordinates extend the example to every
+\(d\ge1\).
+\end{proof}
+
+The bound on the integer hulls is needed for nonconsecutive sets.
+Disjoint sets of odd and even indices, for instance, have empty
+intersection but can have large total auxiliary weight in their
+product. Merely limiting the number of diagonal entries in a
+rectangle would not have justified the weighting argument in this
+generality.
+
+\section{Further scope and limitations}
+\label{sec:limits}
+
+The signed trace and the enlarged matrices serve different parts of
+the approximation. The ordinary trace controls the kernel and the
+interaction of the two inverse Hessians. The enlarged trace controls
+a cost at one of the two extreme pairs. Proposition~\ref{prop:ordinary-sharp}
+shows that bounding the ordinary trace alone leaves a larger
+worst-case block count for a common product partition.
+Proposition~\ref{prop:enlarged-sharp} identifies the precision
+exponent for that representation under the stronger condition.
+
+The same inverse bound also has a geometric consequence independent
+of the search algorithm. We include it to clarify the relation between
+the local representation and restrictions of the parameter space.
+
+\begin{proposition}[Redistributing inverse curvature]
+\label{prop:transfer}
+In the normalized situation of \eqref{eq:condition} with \(r>0\),
+there are two pointwise nondecreasing families of nonnegative
+quadratics with the same centers and individual minimum values as
+\(\cF_i,\cH_j\), preserving all pairwise minimum costs after addition
+of \(M_c\). Every transformed pair has Hessian sum between
+\(\Id/2\) and \(16\Id\). If \(x_*\) minimizes a transformed pair and
+\(x'\) is its orthogonal projection onto a line through the origin,
+the increase in cost is at most
+\(32M_{ij}\sin^2\theta\), where \(\theta\) is the angle to the line
+when \(x_*\ne0\). For \(x_*=0\) the increase is zero.
+\end{proposition}
+
+\begin{proof}
+Write \(e=\max I\) for the final left index and let
+\(T_0=\Id/8-P_e\). By monotonicity of \(P_i\) and
+\eqref{eq:condition},
+\[
+ P_i+T_0\succeq\Id/8,\qquad
+ Q_j-T_0=Q_j+P_e-\Id/8\succeq\Id/8.
+\]
+Their sum is \(P_i+Q_j\preceq4\Id\), so each is also bounded above
+by \(4\Id\). Replace \(P_i,Q_j\) in \eqref{eq:centers} by
+\(P_i+T_0,Q_j-T_0\). The individual minima and centers are unchanged.
+In the conjugate functions this operation adds the common form
+\(y^\top T_0y/2\) on the left and subtracts it on the right.
+It preserves conjugate order on each axis. Completing the square
+to take conjugates again reverses that order and recovers the
+transformed quadratics. They are consequently pointwise nondecreasing
+on their respective axes.
+
+Formula~\eqref{eq:decomposition} depends on the inverse Hessians only
+through their sum, which is unchanged. With \(M_c\) retained, the
+pairwise minimum costs are therefore preserved. The individual
+transformed Hessians are between \(\Id/4\) and \(8\Id\), proving the
+sum bounds. The two reference centers are zero, so pointwise order
+and the lower Hessian bounds give a lower bound
+\(\norm{x}^2/4\) for the transformed sum without \(M_c\).
+It follows that \(\norm{x_*}^2\le4M_{ij}\).
+At the minimizer the linear term of the sum in displacement
+coordinates is zero. Write \(\Delta_{ij}\) for the increase in
+cost on replacing \(x_*\) by \(x'\). For \(x_*\ne0\) the upper
+Hessian bound and orthogonal projection give
+\[
+ 0\le\Delta_{ij}
+ \le8\norm{x'-x_*}^2
+ \le32M_{ij}\sin^2\theta.
+\]
+If \(x_*=0\), its projection onto any line through the origin
+is itself and \(\Delta_{ij}=0\).
+\end{proof}
+
+For example, a family of \(O_r(\eps^{-(r-1)/2})\) lines suffices
+to approximate the minimum of every such transformed pair by
+restriction to one of the lines. To see this, scale a nonzero
+direction so its coordinate of largest magnitude equals \(1\) or
+\(-1\). Divide \([-1,1]\) into
+\(\lceil2\sqrt{32r/\eps}\rceil\) equal intervals and round each
+of the other coordinates to a grid endpoint. The mesh is at most
+\(\sqrt{\eps/(32r)}\), and there are \(O_r(\eps^{-1/2})\) choices
+for each of the \(r-1\) rounded coordinates.
+The distance from the scaled vector to the line of the rounded
+vector is at most \(\sqrt{\eps/32}\), while the scaled vector has
+norm at least one. Thus \(\sin^2\theta\le\eps/32\), and
+Proposition~\ref{prop:transfer} applies. The main approximation
+algorithm uses the variation coordinates instead of enumerating
+these lines.
+
+Several boundaries of the results merit emphasis. The construction
+of Theorem~\ref{thm:matrix} retains a logarithmic dependence on the
+left length. Proposition~\ref{prop:cover} is a lower bound on the
+sum of side lengths of additive covering rectangles. It supplies no
+time lower bound for unrestricted minimum-sum search and no lower
+bound requiring the product of the input-length logarithm and the
+precision factor. The compression used in
+Theorem~\ref{thm:dp} avoids maintaining approximations of all
+possible edges at once. Its proof requires the constant positive
+penalty and does not provide the same conclusion for arbitrary real
+potentials.
+
+Theorem~\ref{thm:scalar} concerns a single scalar parameter. The
+argument for the approximation in higher dimension supplies no
+corresponding exact parent guarantee. Other restrictions, such as
+continuity of neighboring fitted polynomials, can couple the
+parameters on adjacent intervals and invalidate the independent
+minimizations in \eqref{eq:dp}. They fall outside the stated problem.
+The dimension dependence of the constants, the worst delay at one
+arrival, and numerical performance with finite precision also remain
+outside the time and space guarantees proved here.
+
+\section*{Related manuscripts}
+The interval-design paper derives a principal-angle estimate and an online regression algorithm. For scalar responses and two design columns its precision term has three logarithmic factors. Here a mixed-difference argument gives two for general fixed-dimensional nonnegative convex quadratic losses. Its separate scalar-query problem is outside our input model. See Yuki Fujita, \emph{Principal angles of interval designs for predetermined queries and causal segmentation} (preprint draft, 2026).
+
+The offline transfer method uses access to future data for static searches. Its precision exponents do not give a causal guarantee. See Yuki Fujita, \emph{Offline Approximation for Penalized Piecewise Regression via Exact Geometric Search} (preprint draft, 2026).
+
+\section*{Research disclosure}
+The author directed the research and selected its scope. AI agents
+developed the arguments, surveyed earlier work, prepared the computational
+checks and wrote the manuscript. Separate AI runs critically examined
+drafts. No independent human proof audit or external peer review is
+claimed. Priority remains unconfirmed. Finite checks cannot certify
+the general proofs. The examples illustrate the mathematics. They do not benchmark running time or numerical stability.
+
+\begin{thebibliography}{99}
+
+\bibitem{PELT}
+R.~Killick, P.~Fearnhead, and I.~A.~Eckley.
+\newblock Optimal detection of changepoints with a linear computational
+cost.
+\newblock \emph{Journal of the American Statistical Association},
+107, 1590--1598, 2012.
+\newblock \href{https://arxiv.org/abs/1101.1438}{arXiv:1101.1438}.
+
+\bibitem{LSX}
+D.~Lokshtanov, S.~Suri, and J.~Xue.
+\newblock Efficient algorithms for least square piecewise polynomial
+regression.
+\newblock In \emph{29th Annual European Symposium on Algorithms
+(ESA 2021)}, LIPIcs 204, article 63, 2021.
+\newblock
+\href{https://doi.org/10.4230/LIPIcs.ESA.2021.63}{doi:10.4230/LIPIcs.ESA.2021.63}.
+
+\bibitem{MHRF}
+R.~Maidstone, T.~Hocking, G.~Rigaill, and P.~Fearnhead.
+\newblock On optimal multiple changepoint algorithms for large data.
+\newblock \emph{Statistics and Computing}, 27, 519--533, 2017.
+\newblock \href{https://arxiv.org/abs/1409.1842}{arXiv:1409.1842}.
+
+\bibitem{MPST}
+G.~L.~Miller, R.~Peng, R.~Schwartz, and C.~E.~Tsourakakis.
+\newblock Approximate dynamic programming using halfspace queries
+and multiscale Monge decomposition.
+\newblock \href{https://arxiv.org/abs/1003.4942}{arXiv:1003.4942},
+2010.
+
+\bibitem{DUST}
+Runge, Truong, and Quern\'e.
+\newblock DUST.
+\newblock \href{https://arxiv.org/abs/2507.02467}{arXiv:2507.02467}.
+
+\bibitem{Rappaport89}
+David Rappaport.
+\newblock Computing the furthest site Voronoi diagram for a set of
+discs.
+\newblock In \emph{WADS 1989}, pp.~57--66, 1989.
+\newblock
+\href{https://doi.org/10.1007/3-540-51542-9_7}{doi:10.1007/3-540-51542-9\_7}.
+
+\bibitem{Rappaport92}
+David Rappaport.
+\newblock A convex hull algorithm for discs, and applications.
+\newblock \emph{Computational Geometry}, 1, 171--187, 1992.
+\newblock
+\href{https://doi.org/10.1016/0925-7721(92)90015-K}{doi:10.1016/0925-7721(92)90015-K}.
+
+\bibitem{SH}
+Setter and Halperin.
+\newblock Exact construction of minimum-width annulus of disks in
+the plane.
+\newblock
+\href{https://www.cgl.cs.tau.ac.il/wp-content/uploads/2023/09/annulus.pdf}{Paper},
+Lemma~1, Theorem~3 and the following discussion, pp.~2--3.
+
+\bibitem{BS}
+Bentley and Saxe.
+\newblock Decomposable searching problems I.
+\newblock
+\href{https://paperman.name/biblio/Bentley80.pdf}{Paper},
+Theorem~3.1.
+
+\bibitem{DSST}
+Driscoll, Sarnak, Sleator, and Tarjan.
+\newblock Making data structures persistent.
+\newblock
+\href{https://www.cs.cmu.edu/~sleator/papers/making-data-structures-persistent.pdf}{Paper},
+Section~4.1, pp.~110--111.
+
+\end{thebibliography}
+
+\end{document}

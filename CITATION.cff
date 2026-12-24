@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Please cite the paper using the preferred citation. For verification artifacts include the Git commit."
+type: software
+title: "Reproducibility material for Causal Approximation for Convex Quadratic Interval Losses"
+authors:
+  - given-names: Yuki
+    family-names: Fujita
+    affiliation: Independent Researcher
+    orcid: "https://orcid.org/0009-0006-0581-6828"
+license:
+  - MIT
+  - CC-BY-4.0
+abstract: "Verification materials for an AI-assisted mathematical manuscript. See LICENSING.md for the scope of each license."
+preferred-citation:
+  type: unpublished
+  status: preprint
+  title: "Causal Approximation for Convex Quadratic Interval Losses"
+  authors:
+    - given-names: Yuki
+      family-names: Fujita
+      affiliation: Independent Researcher
+      orcid: "https://orcid.org/0009-0006-0581-6828"
+  year: 2026
+  month: 12
+  license: CC-BY-4.0
