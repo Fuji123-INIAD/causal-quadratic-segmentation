@@ -1,4 +1,4 @@
-"""Finite, exact checks of T7. Run with python3 -IB check.py."""
+"""Exact finite checks for causal segmentation with convex quadratic losses. Run with python3 -IB check.py."""
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -377,7 +377,7 @@ def reconstruct(left, right, records, i, j, eps, cutoff):
 
 
 def audit_box(left, right, matrix, t, tau, base, label):
-    """Check (13), (15), (26), (32), and (44) against independent cell costs."""
+    """Check completion of squares, center displacement, weights, and mixed differences against independent cell costs."""
     ls = [base.state(a, base.a) for a in left]
     rs = [base.state(b, base.b) for b in right]
     assert all(s.value <= t for s in ls) and all(t <= s.value+tau for s in rs)
@@ -387,13 +387,13 @@ def audit_box(left, right, matrix, t, tau, base, label):
             p = add(a.inv, b.inv, -1)
             inequality = add(scale(p, 2*(b.value-a.value)), outer(dr), -1)
             basis(inequality)
-            check("中心移動の半正定値評価 (15)", a.value <= b.value and a.trace >= b.trace, label)
+            check("中心移動の半正定値評価", a.value <= b.value and a.trace >= b.trace, label)
     for a, b in combinations(rs, 2):
         gamma = b.value+tau
         q = a.trace-b.trace
         h = q+((t+b.norm)*(b.value-a.value)/gamma**2 if gamma else 0)
         w = big(b, t, tau)-big(a, t, tau)
-        check("右重みと加法上界 (26)", 0 <= h <= w, label)
+        check("右重みと加法上界", 0 <= h <= w, label)
         if a.value+tau == 0:
             counts["右重みの零分母端点"] += 1
     hsum = Q(0)
@@ -401,7 +401,7 @@ def audit_box(left, right, matrix, t, tau, base, label):
         g = b.value+tau
         hsum += a.trace-b.trace + ((t+b.norm)*(b.value-a.value)/g**2 if g else 0)
     r = len(base.ids)
-    check("重みの総和 (23),(27)", 0 <= hsum <= big(rs[-1], t, tau)-big(rs[0], t, tau)
+    check("重みの総和", 0 <= hsum <= big(rs[-1], t, tau)-big(rs[0], t, tau)
           <= 18*r+10 and 0 <= small(ls[-1], t)-small(ls[0], t) <= 2*r+1, label)
     vs = {}
     for i, j in product(range(len(ls)), range(len(rs))):
@@ -409,7 +409,7 @@ def audit_box(left, right, matrix, t, tau, base, label):
         dr = vsub(a.center, b.center)
         v = mv(inverse(add(a.inv, b.inv)), dr)
         vs[i, j] = v
-        check("平方完成と独立な区間費用 (13)", matrix[i][j] ==
+        check("平方完成と独立な区間費用", matrix[i][j] ==
               base.value+a.value+b.value+dot(dr, v)/2, label, i, j)
     for (i, k), (j, l) in product(combinations(range(len(ls)), 2), combinations(range(len(rs)), 2)):
         a, b, c, d = ls[i], ls[k], rs[j], rs[l]
@@ -420,8 +420,8 @@ def audit_box(left, right, matrix, t, tau, base, label):
         dr, p = vsub(b.center, a.center), add(b.inv, a.inv, -1)
         x, y, z, w = vs[i, j], vs[k, j], vs[i, l], vs[k, l]
         rhs = dot(vsub(w, y), vsub(dr, mv(p, z))) + dot(vsub(z, x), vsub(dr, mv(p, y)))
-        check("独立費用の四隅恒等式 (32)", 2*mixed == rhs, label, i, k, j, l)
-        check("混合差の1156評価 (44)", abs(mixed) <= 1156*gamma*ell*h, label, i, k, j, l)
+        check("独立費用の四隅恒等式", 2*mixed == rhs, label, i, k, j, l)
+        check("混合差の1156評価", abs(mixed) <= 1156*gamma*ell*h, label, i, k, j, l)
         if mixed:
             counts["非零の混合差"] += 1
 
@@ -468,14 +468,14 @@ def audit_search(label, d, left_groups, right_groups, eps, cutoff=0):
         t = 7*base.value
         check("帯の端点振幅", 0 <= xi(left[r-1], b)-xi(a, right[k]) <= Q(1, 2), label, rec)
         first, last = add(a, b), add(left[r-1], right[k])
-        check("箱のヘッセ行列と斉次化行列の共通核 (5)",
+        check("箱のヘッセ行列と斉次化行列の共通核",
               len(basis(first)) == len(basis(last)) and
               len(basis(principal(last, range(d)))) == len(base.ids), label, rec)
         m = [row[j:k+1] for row in truth[l:r]]
         if rec.mode == "zero":
-            check("基準零から箱全体が零 (56)", not any(map(any, m)), label)
+            check("基準零から箱全体が零", not any(map(any, m)), label)
             continue
-        check("両端費用の逆数不等式 (58)", 1/m[-1][0]+1/m[0][-1] >= 1/(4*m[0][0]), label)
+        check("両端費用の逆数不等式", 1/m[-1][0]+1/m[0][-1] >= 1/(4*m[0][0]), label)
         if len(m) > 1 and len(m[0]) > 1:
             if rec.mode == "right":
                 audit_box(left[l:r], right[j:k+1], m, t, t, base, label)
@@ -501,7 +501,7 @@ def audit_dp(label, rows, d, lam, eps):
     ref = {(i, j): oracle(rows[i:j], d) for j in range(1, n+1) for i in range(j)}
     for (i, j), m in ref.items():
         v, z = quad_min(add(prefix[j], prefix[i], -1))
-        check("全実区間の費用と係数を独立射影で照合", v == m == residual(rows[i:j], z), label, i, j)
+        check("全非空区間の最小費用と回帰係数による実現費用を独立射影で照合", v == m == residual(rows[i:j], z), label, i, j)
     f = [(Q(0), -1)] + [None]*n
 
     def solve(a, b):
@@ -563,7 +563,7 @@ def examples():
     a = ((Q(1), Q(0)), (Q(0), Q(0)))
     for t in (Q(0), Q(1), Q(-1, 10**4), Q(1, 10**40)):
         ap = add(a, outer((Q(1), t)))
-        check("斜交増分の階数跳躍 (10.1)", psi(a, a) == 0 and
+        check("斜交増分の階数跳躍", psi(a, a) == 0 and
               psi(ap, a) == (1 if t else Q(1, 3)), t)
     for k in (8, 100, 10000, 1000000):
         t = Q(1, 2*k*k)
@@ -574,7 +574,7 @@ def examples():
         for seq in (left, right):
             for a, b in zip(seq, seq[1:]):
                 basis(add(b, a, -1))
-        check("中心項反例が斉次化後も単一帯 (10.2)", len({band(a, b) for a, b in product(left, right)}) == 1)
+        check("中心項反例が斉次化後も単一帯", len({band(a, b) for a, b in product(left, right)}) == 1)
         m = [[scalar_oracle(a, b) for b in right] for a in left]
         base = Base(left[0], right[0])
         audit_box(left, right, m, Q(0), Q(0), base, "中心項反例")
@@ -584,7 +584,7 @@ def examples():
         mixed = m[1][2]-m[1][1]-m[0][2]+m[0][1]
         r = Q(7, 2)
         exact = t/2*((1+Q(1, k))**2/((r-2*t)*(r-t))-1/(r*(r-t)))
-        check("中心項反例の混合差の明示式 (71)", mixed == exact and exact > 0, k)
+        check("中心項反例の混合差の明示式", mixed == exact and exact > 0, k)
         if k == 1000000:
             for tau in (0, 7*t):
                 gamma = 2+tau
@@ -596,21 +596,21 @@ def examples():
         for a, b in zip(g, g[1:]):
             delta = add(b, a, -1)
             basis(delta)
-            check("指数的中心列の増分最小値は零 (72)", scalar_oracle(delta, scale(delta, 0)) == 0)
+            check("指数的中心列の増分最小値は零", scalar_oracle(delta, scale(delta, 0)) == 0)
         left = [add(a, scalar(Q(1, 10))) for a in g]
         right = [add(a, scalar(Q(-1, 10))) for a in g]
-        check("通常ヘッセ行列だけの単一帯 (11.1)",
+        check("通常ヘッセ行列だけの単一帯",
               all(0 <= psi(principal(a, (0,)), principal(b, (0,))) < Q(1, 2)
                   for a, b in product(left, right)), s)
         base = Base(left[0], right[0])
         rs = [base.state(b, right[0]) for b in right]
         a, b = rs[0], rs[-1]
         hsum = sum(x.trace-y.trace+y.norm*(y.value-x.value)/y.value**2 for x, y in zip(rs, rs[1:]))
-        check("指数的中心列の重み総和 (74)", hsum <= big(b, 0, 0)-big(a, 0, 0) <= Q(9, 2), s)
+        check("指数的中心列の重み総和", hsum <= big(b, 0, 0)-big(a, 0, 0) <= Q(9, 2), s)
         m = [[scalar_oracle(a, b) for b in right] for a in left]
         for i in range(1, s+1):
             for k, l in product(range(i), repeat=2):
-                check("通常箱の禁止四隅 (77)–(80)", m[i][l]+m[k][i]-m[i][i]-m[k][l] >= Q(4**(i-1), 12)
+                check("通常箱の禁止四隅", m[i][l]+m[k][i]-m[i][i]-m[k][l] >= Q(4**(i-1), 12)
                       and m[i][i]+m[k][l] <= Q(7*s*4**(i-1), 2)
                       and incompatible(m[i][i], m[i][l], m[k][i], m[k][l], Q(1, 64*s)), s, i, k, l)
     ds = [Q(3, 2)+Q(i, 32) for i in range(9)]
@@ -618,14 +618,14 @@ def examples():
     left, right = [scalar(d) for d in ds], [scalar(e, 1) for e in [Q(1)]+es]
     base = Base(left[0], right[0])
     t = max(base.state(a, left[0]).value for a in left)
-    check("局所下界例の斉次化帯と大小分離 (11.3)",
+    check("局所下界例の斉次化帯と大小分離",
           len({band(a, b) for a, b in product(left, right)}) == 1 and
           0 < t <= min(base.state(b, right[0]).value for b in right[1:]))
     m = [[scalar_oracle(a, b) for b in right[1:]] for a in left]
     audit_box(left, right[1:], m, t, Q(0), base, "シフトなしの正の閾値")
     for (i, k), (j, l) in product(combinations(range(9), 2), repeat=2):
         area = (ds[k]-ds[i])*(es[l]-es[j])
-        check("局所下界例の有限混合差 (83)–(84)",
+        check("局所下界例の有限混合差",
               m[k][l]-m[k][j]-m[i][l]+m[i][j] >= area/18)
         eps = Q(1, 4096)
         if area > Q(27, 2)*eps:
@@ -633,7 +633,7 @@ def examples():
     m = [[scalar_oracle(scalar(2*8**i), scalar(2*8**j, 1)) for j in range(9)] for i in range(9)]
     for i in range(1, 9):
         for k, l in product(range(i), repeat=2):
-            check("全体行列の尺度分離による禁止四隅 (12)",
+            check("全体行列の尺度分離による禁止四隅",
                   incompatible(m[i][i], m[i][l], m[k][i], m[k][l], Q(99, 100)), i, k, l)
 
 
@@ -698,7 +698,7 @@ def main():
         "逐次検索で実際に同率だった列", "検索で生成した右ブロック", "打切り節点での直接評価成分",
         "近似費用が厳密最適を上回った接頭辞", "左右を交換して混合差を検査した活動箱"}
     assertions = sum(v for k, v in counts.items() if k not in observations)
-    print(f"T7 有限例の検算完了。検査 {assertions} 件。")
+    print(f"凸二次区間損失の有限例の検算完了。検査 {assertions} 件。")
     print("検査件数")
     for key in sorted(counts):
         if key not in observations:

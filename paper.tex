@@ -329,7 +329,7 @@ time estimate has stochastic hypotheses. In the pointwise
 decomposable setting of Maidstone, Hocking, Rigaill, and
 Fearnhead~\cite{MHRF}, starts excluded by inequality pruning can
 also be excluded by functional pruning. For univariate Gaussian
-losses of fixed variance, Runge, Truong, and Quern\'e~\cite{DUST}
+losses of fixed variance, Runge, Truong, and Quern\'e~\cite[Proposition~2]{DUST}
 give examples in which all starts survive the pruning rule they
 analyze. The number of surviving starts alone gives no lower bound
 on the time to find their minimum. The compression in
@@ -345,7 +345,7 @@ There is a geometric connection to furthest-site diagrams of
 discs studied by Rappaport~\cite{Rappaport89,Rappaport92}.
 Rappaport describes an \(O(m\log m)\) construction for \(m\)
 discs using the intersection of circular cones with parallel axes
-\cite[pp.~171--173]{Rappaport92}. Setter and Halperin~\cite{SH}
+\cite[pp.~171--173]{Rappaport92}. Setter and Halperin~\cite[Lemma~1, Theorem~3 and the subsequent discussion]{SH}
 discuss the distance from a query point to a disc center plus its
 radius and describe an expected \(O(m\log^2 m)\) envelope
 construction for the corresponding diagram.
@@ -356,7 +356,7 @@ arithmetic, and space bounds for the scalar sweep directly.
 A minimum and a witness over two disjoint sets can be obtained
 by comparing their separate answers. The binary grouping used in
 Section~\ref{sec:compression} exploits this decomposability as in
-the logarithmic method of Bentley and Saxe~\cite{BS}.
+the logarithmic method of Bentley and Saxe~\cite[Theorem~3.1]{BS}.
 
 Penalty conventions deserve care in comparisons. Charging per change
 instead of per segment subtracts \(\lambda\) from every nonempty
@@ -2461,7 +2461,7 @@ at every affected slope. Lemma~\ref{lem:sweep} proves that the
 resulting list suffices for all queries, including repeated curvatures.
 
 Partial persistence permits searches in earlier versions of an
-ordered tree \cite[Section~4.1]{DSST}. Here the nondecreasing
+ordered tree \cite[Section~4.1, pp.~110--111]{DSST}. Here the nondecreasing
 query curvatures permit the entire replay in a single mutable tree.
 
 Maintain a fixed balanced binary tree of the original ordered arcs,
@@ -3140,9 +3140,9 @@ arrival, and numerical performance with finite precision also remain
 outside the time and space guarantees proved here.
 
 \section*{Related manuscripts}
-The interval-design paper derives a principal-angle estimate and an online regression algorithm. For scalar responses and two design columns its precision term has three logarithmic factors. Here a mixed-difference argument gives two for general fixed-dimensional nonnegative convex quadratic losses. Its separate scalar-query problem is outside our input model. See Yuki Fujita, \emph{Principal angles of interval designs for predetermined queries and causal segmentation} (preprint draft, 2026).
+The interval-design paper derives a principal-angle estimate and an online regression algorithm. For scalar responses and two design columns its precision term has three logarithmic factors. Here a mixed-difference argument gives two for general fixed-dimensional nonnegative convex quadratic losses. Its separate scalar-query problem is outside our input model. See Yuki Fujita, \emph{Principal angles of interval designs for predetermined queries and causal segmentation} (manuscript, 2026).
 
-The offline transfer method uses access to future data for static searches. Its precision exponents do not give a causal guarantee. See Yuki Fujita, \emph{Offline Approximation for Penalized Piecewise Regression via Exact Geometric Search} (preprint draft, 2026).
+The offline transfer method uses access to future data for static searches. Its precision exponents do not give a causal guarantee. See Yuki Fujita, \emph{Offline Approximation for Penalized Piecewise Regression via Exact Geometric Search} (manuscript, 2026).
 
 \section*{Research disclosure}
 The author directed the research and selected its scope. AI agents
@@ -3185,9 +3185,10 @@ and multiscale Monge decomposition.
 2010.
 
 \bibitem{DUST}
-Runge, Truong, and Quern\'e.
-\newblock DUST.
-\newblock \href{https://arxiv.org/abs/2507.02467}{arXiv:2507.02467}.
+V.~Runge, C.~Truong, and S.~Quern\'e.
+\newblock DUST: A Duality-Based Pruning Method For Exact Multiple
+Change-Point Detection.
+\newblock \href{https://arxiv.org/abs/2507.02467}{arXiv:2507.02467}, 2025.
 
 \bibitem{Rappaport89}
 David Rappaport.
@@ -3205,26 +3206,23 @@ David Rappaport.
 \href{https://doi.org/10.1016/0925-7721(92)90015-K}{doi:10.1016/0925-7721(92)90015-K}.
 
 \bibitem{SH}
-Setter and Halperin.
-\newblock Exact construction of minimum-width annulus of disks in
-the plane.
-\newblock
-\href{https://www.cgl.cs.tau.ac.il/wp-content/uploads/2023/09/annulus.pdf}{Paper},
-Lemma~1, Theorem~3 and the following discussion, pp.~2--3.
+Ophir Setter and Dan Halperin.
+\newblock \href{https://www.cgl.cs.tau.ac.il/wp-content/uploads/2023/09/annulus.pdf}{Exact
+Construction of Minimum-Width Annulus of Disks in the Plane}.
+\newblock In \emph{Abstracts of the 25th European Workshop on
+Computational Geometry (EuroCG)}, Brussels, pp.~317--320, 2009.
 
 \bibitem{BS}
-Bentley and Saxe.
-\newblock Decomposable searching problems I.
-\newblock
-\href{https://paperman.name/biblio/Bentley80.pdf}{Paper},
-Theorem~3.1.
+J.~L.~Bentley and J.~B.~Saxe.
+\newblock Decomposable searching problems I: Static-to-dynamic transformation.
+\newblock \emph{Journal of Algorithms}, 1(4), 301--358, 1980.
+\newblock \href{https://doi.org/10.1016/0196-6774(80)90015-2}{doi:10.1016/0196-6774(80)90015-2}.
 
 \bibitem{DSST}
-Driscoll, Sarnak, Sleator, and Tarjan.
+J.~R.~Driscoll, N.~Sarnak, D.~D.~Sleator, and R.~E.~Tarjan.
 \newblock Making data structures persistent.
-\newblock
-\href{https://www.cs.cmu.edu/~sleator/papers/making-data-structures-persistent.pdf}{Paper},
-Section~4.1, pp.~110--111.
+\newblock \emph{Journal of Computer and System Sciences}, 38(1), 86--124, 1989.
+\newblock \href{https://doi.org/10.1016/0022-0000(89)90034-2}{doi:10.1016/0022-0000(89)90034-2}.
 
 \end{thebibliography}
 
