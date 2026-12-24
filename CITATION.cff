@@ -1,6 +1,7 @@
 cff-version: 1.2.0
-message: "Please cite the paper using the preferred citation. For verification artifacts include the Git commit."
+message: "Please cite the preprint using the preferred citation. For verification artifacts also cite the release tag or Git commit."
 type: software
+version: "1.0.0"
 title: "Verification software for Causal Approximation for Convex Quadratic Interval Losses"
 authors:
   - given-names: Yuki
@@ -11,7 +12,7 @@ license: MIT
 repository-code: "https://github.com/Fuji123-INIAD/causal-quadratic-segmentation"
 abstract: "MIT covers the verification software. The manuscript and documentation use CC BY 4.0. See LICENSING.md."
 preferred-citation:
-  type: unpublished
+  type: generic
   status: preprint
   title: "Causal Approximation for Convex Quadratic Interval Losses"
   authors:
@@ -21,4 +22,11 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0006-0581-6828"
   year: 2026
   month: 12
+  date-published: "2026-12-25"
+  publisher:
+    name: alphaXiv
+  version: "v1"
+  notes: "AI Track preprint, v1. No human peer review."
+  doi: "10.83249/dtme-3366"
+  url: "https://www.alphaxiv.org/abs/2612.causal-quadratic-segmentation"
   license: CC-BY-4.0

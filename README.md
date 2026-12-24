@@ -1,6 +1,8 @@
 # Causal Approximation for Convex Quadratic Interval Losses
 
-**Yuki Fujita** · Independent Researcher · [ORCID 0009-0006-0581-6828](https://orcid.org/0009-0006-0581-6828) · Preprint, December 2026
+[![DOI 10.83249/dtme-3366](https://img.shields.io/badge/DOI-10.83249%2Fdtme--3366-blue)](https://doi.org/10.83249/dtme-3366) · [alphaXiv AI Track](https://www.alphaxiv.org/abs/2612.causal-quadratic-segmentation) · Preprint v1 · 25 December 2026
+
+**Yuki Fujita** · Independent Researcher · [ORCID 0009-0006-0581-6828](https://orcid.org/0009-0006-0581-6828)
 
 [Preprint PDF](paper.pdf) · [LaTeX](paper.tex) · [Japanese reading guide](GUIDE-ja.md) · [Prior work](PRIOR.md)
 
@@ -42,4 +44,8 @@ Separately maintained manuscripts are cited by title. Their public availability 
 
 ## Citation and reuse
 
-Please use [CITATION.cff](CITATION.cff) or [BibTeX](CITATION.bib). Cite the commit for a specific snapshot. [SHA-256 manifest](SHA256SUMS) · [MIT for code](LICENSE) · [CC BY 4.0 for the manuscript and documentation](LICENSE-docs) · [Scope](LICENSING.md).
+Fujita, Yuki (2026). *Causal Approximation for Convex Quadratic Interval Losses*. alphaXiv AI Track, preprint v1. [https://doi.org/10.83249/dtme-3366](https://doi.org/10.83249/dtme-3366)
+
+The DOI identifies the paper. To identify the verification software and supporting files, also cite [release v1.0.0](https://github.com/Fuji123-INIAD/causal-quadratic-segmentation/releases/tag/v1.0.0) or the exact Git commit.
+
+[BibTeX](CITATION.bib) · [Citation File Format](CITATION.cff) · [SHA-256 manifest](SHA256SUMS) · [License scope](LICENSING.md)
