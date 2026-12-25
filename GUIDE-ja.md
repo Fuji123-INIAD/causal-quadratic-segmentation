@@ -1,5 +1,14 @@
 # 『Causal Approximation for Convex Quadratic Interval Losses』検証ガイド
 
+Yuki Fujita 著、2026年12月25日公開。[alphaXiv AI Track 掲載版 v1](https://www.alphaxiv.org/abs/2612.causal-quadratic-segmentation) · [DOI 10.83249/dtme-3366](https://doi.org/10.83249/dtme-3366) · [BibTeX](CITATION.bib)
+
+DOI は論文を指します。検証コードの版を特定するには、使用した Git コミットも記録してください。
+
+同じ研究系列の論文と検証コードも参照できます。
+
+- [主角法と事前に決めた区間照会](https://www.alphaxiv.org/abs/2612.interval-regression-angles)（[GitHub で検証手順を見る](https://github.com/Fuji123-INIAD/interval-regression-angles)）
+- [全データを使うオフライン近似](https://www.alphaxiv.org/abs/2612.offline-regression-transfer)（[GitHub で検証手順を見る](https://github.com/Fuji123-INIAD/offline-regression-transfer)）
+
 ## 何ができるようになるか
 
 観測が届くたびに、その時点までのデータをどこで区切ればよいかを更新する問題を扱う。例えば、観測値が $0,0,3$、損失が二乗誤差、区間ごとの罰金が $1$ なら、全体を平均 $1$ で近似する費用は $7$、第2観測の後で切る費用は $2$ になる。第3観測の到着時に、既に求めた第2観測までの解を再利用できる。

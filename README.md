@@ -4,7 +4,7 @@
 
 **Yuki Fujita** · Independent Researcher · [ORCID 0009-0006-0581-6828](https://orcid.org/0009-0006-0581-6828)
 
-[Preprint PDF](paper.pdf) · [LaTeX](paper.tex) · [Japanese reading guide](GUIDE-ja.md) · [Prior work](PRIOR.md)
+[Preprint PDF](paper.pdf) · [LaTeX](paper.tex) · [Japanese reading guide](GUIDE-ja.md) · [Prior work](PRIOR.md) · [BibTeX](CITATION.bib) · [CFF](CITATION.cff) · [Related papers](#related-papers)
 
 The input arrives one observation at a time. A reported parent and its cost remain fixed even as new observations arrive. Fixed-dimensional nonnegative convex quadratic losses include singular least-squares problems.
 
@@ -35,12 +35,19 @@ pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode paper.tex
 
 The tests compare the recorded output with a fresh run, allowing differences in line endings. The PDF was built with pdfTeX and TeX Live 2023. Fonts and timestamps can change PDF hashes. The checksums identify the supplied version.
 
-## Related manuscripts
+## Related papers
 
-Separately maintained manuscripts are cited by title. Their public availability may differ from that of this preprint.
+### [Principal angles of interval designs for predetermined queries and causal segmentation](https://www.alphaxiv.org/abs/2612.interval-regression-angles)
 
-- *Principal angles of interval designs for predetermined queries and causal segmentation* (Yuki Fujita, 2026). The interval-design paper derives a principal-angle estimate and an online regression algorithm. For scalar responses and two design columns its precision term has three logarithmic factors. Here a mixed-difference argument gives two for general fixed-dimensional nonnegative convex quadratic losses. Its separate scalar-query problem is outside our input model.
-- *Offline Approximation for Penalized Piecewise Regression via Exact Geometric Search* (Yuki Fujita, 2026). The offline transfer method uses access to future data for static searches. Its precision exponents do not give a causal guarantee.
+The interval-design paper derives a principal-angle estimate and an online regression algorithm. For scalar responses and two design columns its precision term has three logarithmic factors. Here a mixed-difference argument gives two for general fixed-dimensional nonnegative convex quadratic losses. Its separate scalar-query problem is outside our input model.
+
+[DOI 10.83249/srtn-5s76](https://doi.org/10.83249/srtn-5s76) · [GitHub](https://github.com/Fuji123-INIAD/interval-regression-angles) · [Verification script](https://github.com/Fuji123-INIAD/interval-regression-angles/blob/main/verify.py)
+
+### [Offline Approximation for Penalized Piecewise Regression via Exact Geometric Search](https://www.alphaxiv.org/abs/2612.offline-regression-transfer)
+
+The offline transfer method uses access to future data for static searches. Its precision exponents do not give a causal guarantee.
+
+[DOI 10.83249/m6j9-zs65](https://doi.org/10.83249/m6j9-zs65) · [GitHub](https://github.com/Fuji123-INIAD/offline-regression-transfer) · [Verification script](https://github.com/Fuji123-INIAD/offline-regression-transfer/blob/main/verify.py)
 
 ## Citation and reuse
 

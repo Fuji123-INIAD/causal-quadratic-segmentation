@@ -1,12 +1,12 @@
 # Prior work and scope
 
-*Causal Approximation for Convex Quadratic Interval Losses* studies penalized segmentation with independently fitted parameters on successive intervals. Its principal claim concerns the quality and total computational cost of solutions reported as observations arrive. The comparisons below follow the draft’s “Related work and scope” and its bibliography.
+*Causal Approximation for Convex Quadratic Interval Losses* studies penalized segmentation with independently fitted parameters on successive intervals. Its principal claim concerns the quality and total computational cost of solutions reported as observations arrive. The comparisons below follow the preprint’s “Related work and scope” and its bibliography.
 
 ## Approximate piecewise polynomial regression
 
 The closest comparison for polynomial regression is Lokshtanov, Suri, and Xue, [*Efficient algorithms for least square piecewise polynomial regression*](https://doi.org/10.4230/LIPIcs.ESA.2021.63), ESA 2021, LIPIcs 204, article 63.
 
-For unweighted, sorted, univariate data and fixed polynomial degree, their Theorem 1 and Section 3 give a relative approximation in $O((n/\varepsilon)\log(1/\varepsilon))$ time in the small-$\varepsilon$ regime. Their Algorithm 1 computes approximate dynamic programming values and minimizing starts at right endpoints. The present draft observes that, with strictly increasing abscissae, the arguments of their Lemmas 7 and 8 extend to the corresponding prefixes. Approximate prefix solutions therefore form part of the overlap.
+For unweighted, sorted, univariate data and fixed polynomial degree, their Theorem 1 and Section 3 give a relative approximation in $O((n/\varepsilon)\log(1/\varepsilon))$ time in the small-$\varepsilon$ regime. Their Algorithm 1 computes approximate dynamic programming values and minimizing starts at right endpoints. The present preprint observes that, with strictly increasing abscissae, the arguments of their Lemmas 7 and 8 extend to the corresponding prefixes. Approximate prefix solutions therefore form part of the overlap.
 
 The present paper claims a deterministic total time of
 
@@ -24,7 +24,7 @@ for nonnegative convex quadratic losses in any fixed dimension $d$. Its regressi
 
 Miller, Peng, Schwartz, and Tsourakakis, [*Approximate dynamic programming using halfspace queries and multiscale Monge decomposition*](https://arxiv.org/abs/1003.4942), 2010 preprint, give an $O(n\log^2 n/\varepsilon)$ relative approximation for piecewise constant squared-error fitting in Section 3.2, particularly equation (6). Their decomposition classifies interval lengths. Their Theorem 2 accommodates row additions in Monge optimization, and Theorem 3 analyzes additive errors at successive prefixes.
 
-The present draft constructs an approximate matrix from quadratic coefficients and minimum costs. Its entrywise guarantee holds independently of the row potentials. For arbitrary signed potentials, cancellation can prevent a relative guarantee for the minimum after addition. A separate argument uses the positive segment penalty to reduce the number of candidate starts maintained for segmentation.
+The present preprint constructs an approximate matrix from quadratic coefficients and minimum costs. Its entrywise guarantee holds independently of the row potentials. For arbitrary signed potentials, cancellation can prevent a relative guarantee for the minimum after addition. A separate argument uses the positive segment penalty to reduce the number of candidate starts maintained for segmentation.
 
 ## Exact pruning and scalar search
 
@@ -36,6 +36,12 @@ The present paper allows controlled approximation when discarding starts and cla
 
 ## Limits of the comparison
 
-The draft charges a penalty for every segment, including the first. Charging per change subtracts a constant from every nonempty partition cost, which can alter a multiplicative guarantee. The compression argument also depends on a constant positive penalty and does not establish the same bound for a prescribed segment count.
+The preprint charges a penalty for every segment, including the first. Charging per change subtracts a constant from every nonempty partition cost, which can alter a multiplicative guarantee. The compression argument also depends on a constant positive penalty and does not establish the same bound for a prescribed segment count.
 
-The computational model uses exact real arithmetic. The stated bounds do not address numerical stability or worst-case delay at an individual arrival. The representation lower bounds concern additive rectangles and do not establish unrestricted search-time lower bounds. These comparisons are limited to the references and interpretations supplied in the draft. Independent verification of its mathematical claims remains open.
+The computational model uses exact real arithmetic. The stated bounds do not address numerical stability or worst-case delay at an individual arrival. The representation lower bounds concern additive rectangles and do not establish unrestricted search-time lower bounds. These comparisons are limited to the references and interpretations supplied in the preprint. Independent verification of its mathematical claims remains open.
+
+## Related preprints by the author
+
+[Principal angles of interval designs for predetermined queries and causal segmentation](https://doi.org/10.83249/srtn-5s76) (alphaXiv AI Track, v1, 2026). The interval-design paper derives a principal-angle estimate and an online regression algorithm. For scalar responses and two design columns its precision term has three logarithmic factors. Here a mixed-difference argument gives two for general fixed-dimensional nonnegative convex quadratic losses. Its separate scalar-query problem is outside our input model.
+
+[Offline Approximation for Penalized Piecewise Regression via Exact Geometric Search](https://doi.org/10.83249/m6j9-zs65) (alphaXiv AI Track, v1, 2026). The offline transfer method uses access to future data for static searches. Its precision exponents do not give a causal guarantee.
