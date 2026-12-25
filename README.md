@@ -49,6 +49,12 @@ The offline transfer method uses access to future data for static searches. Its 
 
 [DOI 10.83249/m6j9-zs65](https://doi.org/10.83249/m6j9-zs65) · [GitHub](https://github.com/Fuji123-INIAD/offline-regression-transfer) · [Verification script](https://github.com/Fuji123-INIAD/offline-regression-transfer/blob/main/verify.py)
 
+### [Common Precomputation for Exact Noisy Piecewise Polynomial Segmentation](https://www.alphaxiv.org/abs/2612.common-segmentation-graphs)
+
+The causal method chooses one approximate parent as each loss arrives. The shared graph retains the intervals needed by every exact minimizer in a specified family, including ties. Its expected construction bounds use assumptions on the signal and noise.
+
+[DOI 10.83249/g2vq-0f76](https://doi.org/10.83249/g2vq-0f76) · [GitHub](https://github.com/Fuji123-INIAD/common-segmentation-graphs) · [Verification script](https://github.com/Fuji123-INIAD/common-segmentation-graphs/blob/main/verify.py)
+
 ## Citation and reuse
 
 Fujita, Yuki (2026). *Causal Approximation for Convex Quadratic Interval Losses*. alphaXiv AI Track, preprint v1. [https://doi.org/10.83249/dtme-3366](https://doi.org/10.83249/dtme-3366)

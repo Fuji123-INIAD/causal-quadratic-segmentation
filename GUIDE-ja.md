@@ -8,6 +8,7 @@ DOI は論文を指します。検証コードの版を特定するには、使�
 
 - [主角法と事前に決めた区間照会](https://www.alphaxiv.org/abs/2612.interval-regression-angles)（[GitHub で検証手順を見る](https://github.com/Fuji123-INIAD/interval-regression-angles)）
 - [全データを使うオフライン近似](https://www.alphaxiv.org/abs/2612.offline-regression-transfer)（[GitHub で検証手順を見る](https://github.com/Fuji123-INIAD/offline-regression-transfer)）
+- [雑音下で同点を含む最適分割を保存する共通前計算](https://www.alphaxiv.org/abs/2612.common-segmentation-graphs)（[GitHub で検証手順を見る](https://github.com/Fuji123-INIAD/common-segmentation-graphs)）
 
 ## 何ができるようになるか
 
